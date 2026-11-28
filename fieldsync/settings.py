@@ -1,6 +1,7 @@
 import os
 from pathlib import Path
 from dotenv import load_dotenv
+import dj_database_url
 
 load_dotenv()
 
@@ -8,7 +9,9 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 
 SECRET_KEY = os.environ.get("SECRET_KEY", "dev-only-insecure-key")
 DEBUG = os.environ.get("DEBUG", "False") == "True"
-ALLOWED_HOSTS = ["*"] if DEBUG else []
+
+# For production, this should be your Render URL. For now, * is fine.
+ALLOWED_HOSTS = ["*"]
 
 INSTALLED_APPS = [
     "django.contrib.admin",
@@ -24,7 +27,7 @@ INSTALLED_APPS = [
     "drf_spectacular",
     "django_filters",
     "corsheaders",
-    "drf_spectacular_sidecar",  # <-- Added comma here
+    "drf_spectacular_sidecar", 
     
     # Local apps
     "core",
@@ -32,7 +35,8 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
-    "corsheaders.middleware.CorsMiddleware",  # Added for CORS
+    "whitenoise.middleware.WhiteNoiseMiddleware",
+    "corsheaders.middleware.CorsMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
@@ -61,15 +65,12 @@ TEMPLATES = [
 
 WSGI_APPLICATION = "fieldsync.wsgi.application"
 
+# --- DATABASE CONFIGURATION (Hardcoded Neon URL to fix Render Deploy) ---
 DATABASES = {
-    "default": {
-        "ENGINE": "django.db.backends.postgresql",
-        "NAME": os.environ.get("POSTGRES_DB", "fieldsync"),
-        "USER": os.environ.get("POSTGRES_USER", "fieldsync"),
-        "PASSWORD": os.environ.get("POSTGRES_PASSWORD", "fieldsync"),
-        "HOST": os.environ.get("POSTGRES_HOST", "db"),
-        "PORT": os.environ.get("POSTGRES_PORT", "5432"),
-    }
+    "default": dj_database_url.parse(
+        "postgresql://neondb_owner:npg_9dCiNEb2JTrx@ep-winter-tooth-bddoewqw-pooler.c-8.us-east-2.aws.neon.tech/neondb?sslmode=require&channel_binding=require",
+        conn_max_age=600
+    )
 }
 
 AUTH_PASSWORD_VALIDATORS = [
@@ -82,13 +83,17 @@ TIME_ZONE = "Asia/Kolkata"
 USE_I18N = True
 USE_TZ = True
 
+# --- STATIC FILES (WhiteNoise for Production) ---
 STATIC_URL = "static/"
+STATIC_ROOT = BASE_DIR / "staticfiles"
+STATICFILES_STORAGE = "whitenoise.storage.CompressedManifestStaticFilesStorage"
+
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 # Custom User Model
 AUTH_USER_MODEL = 'core.User'
 
-# --- DRF & JWT CONFIGURATION (Phase 2) ---
+# --- DRF & JWT CONFIGURATION ---
 REST_FRAMEWORK = {
     'DEFAULT_AUTHENTICATION_CLASSES': (
         'rest_framework_simplejwt.authentication.JWTAuthentication',
@@ -102,7 +107,6 @@ REST_FRAMEWORK = {
     'DEFAULT_SCHEMA_CLASS': 'drf_spectacular.openapi.AutoSchema',
 }
 
-# Allow the React frontend (or any frontend) to talk to us
 CORS_ALLOW_ALL_ORIGINS = True
 
 SPECTACULAR_SETTINGS = {
@@ -110,6 +114,6 @@ SPECTACULAR_SETTINGS = {
     'DESCRIPTION': 'Field sales GPS check-in and route planner API',
     'VERSION': '1.0.0',
     'SERVE_INCLUDE_SCHEMA': False,
-    'SWAGGER_UI_DIST': 'SIDECAR',  # <-- Add this
-    'SWAGGER_UI_FAVICON_HREF': 'SIDECAR',  # <-- Add this
+    'SWAGGER_UI_DIST': 'SIDECAR',
+    'SWAGGER_UI_FAVICON_HREF': 'SIDECAR',
 }
