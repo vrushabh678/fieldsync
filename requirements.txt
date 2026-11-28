@@ -6,5 +6,6 @@ djangorestframework-simplejwt>=5.3.0
 drf-spectacular[sidecar]
 django-filter>=24.1
 django-cors-headers>=4.3.0
-pytest
-pytest-django
+gunicorn
+whitenoise
+dj-database-url
