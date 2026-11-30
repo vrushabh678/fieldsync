@@ -1,0 +1,5 @@
+[
+  "core/tests.py::test_agent_cannot_check_in_for_other_agent",
+  "core/tests.py::test_geofence_rejection",
+  "core/tests.py::test_haversine_distance"
+]
