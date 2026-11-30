@@ -26,6 +26,9 @@
     </div>
 </div>
 
+<!-- Hidden CSRF Token for JavaScript requests -->
+<div style="display: none;">{% csrf_token %}</div>
+
 <!-- REAL VISITS TABLE -->
 <div class="mt-8 bg-white p-6 rounded-xl shadow-sm border border-gray-200">
     <h3 class="text-lg font-semibold text-gray-800 mb-4">Your Route Today</h3>
@@ -33,14 +36,31 @@
     {% if visits %}
         <div class="space-y-4">
             {% for visit in visits %}
-            <div class="flex justify-between items-center p-4 border border-gray-100 rounded-lg bg-gray-50 hover:bg-gray-100 transition">
+            <div class="flex flex-col md:flex-row md:justify-between items-start md:items-center p-4 border border-gray-100 rounded-lg bg-gray-50 hover:bg-gray-100 transition gap-4">
                 <div>
                     <p class="font-bold text-gray-800">{{ visit.outlet.name }}</p>
-                    <p class="text-sm text-gray-500">Status: {{ visit.status }}</p>
+                    <p class="text-sm text-gray-500">Status: 
+                        <span class="font-semibold {% if visit.status == 'completed' %}text-green-600{% else %}text-indigo-600{% endif %}">
+                            {{ visit.status|title }}
+                        </span>
+                    </p>
                 </div>
-                <button class="bg-indigo-600 text-white px-4 py-2 rounded-lg text-sm font-semibold shadow hover:bg-indigo-700 transition">
-                    Check In
-                </button>
+                
+                {% if visit.status != 'completed' %}
+                <div class="flex gap-2 w-full md:w-auto">
+                    <button onclick="checkIn({{ visit.id }})" class="flex-1 md:flex-none bg-indigo-600 text-white px-4 py-2 rounded-lg text-sm font-semibold shadow hover:bg-indigo-700 transition">
+                        Check In (GPS)
+                    </button>
+                    <button onclick="demoCheckIn({{ visit.id }}, {{ visit.outlet.latitude }}, {{ visit.outlet.longitude }})" class="flex-1 md:flex-none bg-gray-200 text-gray-800 px-4 py-2 rounded-lg text-sm font-semibold shadow hover:bg-gray-300 transition">
+                        Demo Check In
+                    </button>
+                </div>
+                {% else %}
+                <div class="text-green-600 font-semibold text-sm flex items-center gap-1">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+                    Checked In
+                </div>
+                {% endif %}
             </div>
             {% endfor %}
         </div>
@@ -54,8 +74,6 @@
     <h3 class="text-lg font-semibold text-gray-800 mb-4">Your Map</h3>
     <div id="map" class="w-full h-96 rounded-lg border border-gray-300"></div>
 </div>
-
-<!-- Pass the NEW map_data list to JavaScript safely -->
 
 <script>
     // 1. Initialize the map centered on Nashik
@@ -72,19 +90,62 @@
         {
             name: "{{ visit.outlet.name }}",
             lat: {{ visit.outlet.latitude }},
-            lng: {{ visit.outlet.longitude }}
+            lng: {{ visit.outlet.longitude }},
+            status: "{{ visit.status }}"
         }{% if not forloop.last %},{% endif %}
         {% endfor %}
     ];
 
-    console.log("Data received from Django:", visits);
-
     // 4. Loop through visits and add pins
     if (Array.isArray(visits)) {
         visits.forEach(function(visit) {
+            // Use a green icon for completed visits, blue for pending
+            var markerColor = visit.status === 'completed' ? 'green' : 'blue';
+            
             L.marker([visit.lat, visit.lng]).addTo(map)
-                .bindPopup("<b>" + visit.name + "</b>");
+                .bindPopup("<b>" + visit.name + "</b><br>Status: " + visit.status);
         });
+    }
+
+    // ==========================================
+    // CHECK-IN LOGIC
+    // ==========================================
+
+    function checkIn(visitId) {
+        if (!navigator.geolocation) return alert("Geolocation is not supported by your browser");
+        
+        navigator.geolocation.getCurrentPosition(
+            (pos) => sendCheckIn(visitId, pos.coords.latitude, pos.coords.longitude, pos.coords.accuracy),
+            (err) => alert("GPS Error: " + err.message + "\n\nNote: Browsers block GPS on HTTP connections. If testing locally without HTTPS, use the 'Demo Check In' button."),
+            { enableHighAccuracy: true, timeout: 5000, maximumAge: 0 }
+        );
+    }
+
+    function demoCheckIn(visitId, lat, lng) {
+        // Sends the exact coordinates of the outlet for recruiters sitting far away
+        sendCheckIn(visitId, lat, lng, 10);
+    }
+
+    function sendCheckIn(visitId, lat, lng, accuracy) {
+        // Get the CSRF token from the hidden form
+        const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value;
+        
+        fetch(`/check-in/${visitId}/`, {
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': csrfToken,
+                'Content-Type': 'application/x-www-form-urlencoded'
+            },
+            body: `latitude=${lat}&longitude=${lng}&accuracy=${accuracy}`
+        })
+        .then(res => res.json())
+        .then(data => {
+            alert(data.message);
+            if (data.status === 'accepted') {
+                window.location.reload(); // Reload page to update the counters and map
+            }
+        })
+        .catch(err => alert("Network Error: " + err));
     }
 </script>
 {% endblock %}
