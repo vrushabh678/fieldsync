@@ -33,4 +33,4 @@ jobs:
         DATABASE_URL: postgresql://fieldsync:fieldsync@localhost:5432/fieldsync
         SECRET_KEY: django-insecure-test-key
       run: |
-        pytest
+        python -m pytest
