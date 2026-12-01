@@ -101,3 +101,6 @@ def dashboard(request):
         'visits': assigned_visits
     }
     return render(request, 'core/dashboard.html', context)
+# View update
+
+# View update
