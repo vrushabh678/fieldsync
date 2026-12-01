@@ -76,15 +76,12 @@
 </div>
 
 <script>
-    // 1. Initialize the map centered on Nashik
     var map = L.map('map').setView([19.9975, 73.7898], 12);
 
-    // 2. Add the Esri Map tiles
     L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
         attribution: 'Tiles &copy; Esri'
     }).addTo(map);
 
-    // 3. Build the data array directly from Django
     var visits = [
         {% for visit in visits %}
         {
@@ -96,38 +93,28 @@
         {% endfor %}
     ];
 
-    // 4. Loop through visits and add pins
     if (Array.isArray(visits)) {
         visits.forEach(function(visit) {
-            // Use a green icon for completed visits, blue for pending
-            var markerColor = visit.status === 'completed' ? 'green' : 'blue';
-            
             L.marker([visit.lat, visit.lng]).addTo(map)
                 .bindPopup("<b>" + visit.name + "</b><br>Status: " + visit.status);
         });
     }
-
-    // ==========================================
-    // CHECK-IN LOGIC
-    // ==========================================
 
     function checkIn(visitId) {
         if (!navigator.geolocation) return alert("Geolocation is not supported by your browser");
         
         navigator.geolocation.getCurrentPosition(
             (pos) => sendCheckIn(visitId, pos.coords.latitude, pos.coords.longitude, pos.coords.accuracy),
-            (err) => alert("GPS Error: " + err.message + "\n\nNote: Browsers block GPS on HTTP connections. If testing locally without HTTPS, use the 'Demo Check In' button."),
+            (err) => alert("GPS Error: " + err.message),
             { enableHighAccuracy: true, timeout: 5000, maximumAge: 0 }
         );
     }
 
     function demoCheckIn(visitId, lat, lng) {
-        // Sends the exact coordinates of the outlet for recruiters sitting far away
         sendCheckIn(visitId, lat, lng, 10);
     }
 
     function sendCheckIn(visitId, lat, lng, accuracy) {
-        // Get the CSRF token from the hidden form
         const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value;
         
         fetch(`/check-in/${visitId}/`, {
@@ -138,17 +125,30 @@
             },
             body: `latitude=${lat}&longitude=${lng}&accuracy=${accuracy}`
         })
-        .then(res => res.json())
+        .then(async response => {
+            if (response.redirected) {
+                alert("Your session expired. Redirecting to login...");
+                window.location.href = response.url;
+                return;
+            }
+            
+            const contentType = response.headers.get("content-type");
+            if (!contentType || !contentType.includes("application/json")) {
+                const text = await response.text();
+                const match = text.match(/<title>(.*?)<\/title>/);
+                const title = match ? match[1] : "Unknown Error";
+                throw new Error(`Server returned HTML: ${title} (Status: ${response.status})`);
+            }
+            return response.json();
+        })
         .then(data => {
+            if (!data) return;
             alert(data.message);
             if (data.status === 'accepted') {
-                window.location.reload(); // Reload page to update the counters and map
+                window.location.reload();
             }
         })
-        .catch(err => alert("Network Error: " + err));
+        .catch(err => alert("Check-In Failed: " + err.message));
     }
 </script>
 {% endblock %}
-<!-- UI update -->
-
-<!-- UI update -->
