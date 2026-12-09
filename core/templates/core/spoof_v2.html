@@ -1,0 +1,973 @@
+﻿{% extends 'core/base.html' %}
+{% block navbar %}{% endblock %}
+{% block main_class %}w-full max-w-none p-0 m-0{% endblock %}
+{% block content %}
+
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<!-- ... the rest of your code ... -->
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<script>
+  tailwind.config = {
+    darkMode: 'class',
+    theme: {
+      extend: {
+        fontFamily: {
+          sans: ['Inter', 'ui-sans-serif', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
+          mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace']
+        }
+      }
+    }
+  };
+</script>
+<style>
+  @keyframes blink {
+    0%, 49% { opacity: 1; }
+    50%, 100% { opacity: 0; }
+  }
+  .cursor-blink {
+    animation: blink 1s step-end infinite;
+  }
+  @keyframes fadeSlideIn {
+    from {
+      opacity: 0;
+      transform: translateY(4px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+  .trace-line {
+    animation: fadeSlideIn 0.22s ease-out forwards;
+  }
+  .terminal-scroll::-webkit-scrollbar {
+    width: 6px;
+  }
+  .terminal-scroll::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  .terminal-scroll::-webkit-scrollbar-thumb {
+    background: #334155;
+    border-radius: 9999px;
+  }
+  .terminal-scroll::-webkit-scrollbar-thumb:hover {
+    background: #475569;
+  }
+</style>
+
+<div class="min-h-screen bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 font-sans antialiased transition-colors duration-200 w-full">
+  <div class="w-full px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
+    <div style="display: none;">{% csrf_token %}</div>
+
+    <!-- Header -->
+    <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-5 border-b border-slate-200 dark:border-slate-800/80">
+      <div class="flex items-start sm:items-center gap-3.5">
+        <div class="flex-shrink-0 w-11 h-11 rounded-xl bg-indigo-600/15 border border-indigo-500/30 flex items-center justify-center text-indigo-600 dark:text-indigo-400">
+          <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z" />
+          </svg>
+        </div>
+        <div>
+          <div class="flex flex-wrap items-center gap-2.5">
+            <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-white">
+              AI Fraud Simulator
+            </h1>
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-indigo-500/10 text-indigo-600 dark:text-indigo-300 border border-indigo-500/25">
+              <span class="w-1.5 h-1.5 rounded-full bg-indigo-500 animate-pulse"></span>
+              Spoof Lab
+            </span>
+          </div>
+          <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">
+            Field-sales GPS check-in verification sandbox — compare legacy geofencing against the AI Agent.
+          </p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2.5 self-start sm:self-center">
+        <span id="header-status-pill" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-200/70 dark:bg-slate-900 border border-slate-300 dark:border-slate-800 text-slate-600 dark:text-slate-300">
+          <span id="header-status-dot" class="w-2 h-2 rounded-full bg-emerald-500"></span>
+          <span id="header-status-text">Agent Ready</span>
+        </span>
+        <button
+          id="theme-toggle-btn"
+          type="button"
+          aria-label="Toggle color theme"
+          class="inline-flex items-center justify-center w-9 h-9 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+        >
+          <svg id="icon-sun" class="w-4 h-4 hidden dark:block" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+          </svg>
+          <svg id="icon-moon" class="w-4 h-4 block dark:hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Scenario Control Bar (Row of 4 Buttons) -->
+    <section aria-label="Simulation Scenarios">
+      <div class="flex items-center justify-between mb-3">
+        <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+          Select GPS Check-In Scenario
+        </h2>
+        <span id="scenario-meta" class="text-xs font-mono text-slate-500 dark:text-slate-400">
+          4 test vectors loaded
+        </span>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        <!-- 1. Simulate Honest -->
+        <button
+          type="button"
+          data-scenario="honest"
+          class="scenario-btn group relative flex flex-col items-start p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-emerald-500/60 dark:hover:border-emerald-500/60 hover:bg-emerald-50/40 dark:hover:bg-emerald-950/20 text-left transition-all duration-150 focus:outline-none focus:ring-2 focus:ring-emerald-500/50"
+        >
+          <div class="w-full flex items-center justify-between mb-2">
+            <span class="w-8 h-8 rounded-lg bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
+              <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+            </span>
+            <span class="text-[11px] font-mono uppercase tracking-wide px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-700 dark:text-emerald-400">
+              Baseline
+            </span>
+          </div>
+          <span class="text-sm font-semibold text-slate-900 dark:text-white group-hover:text-emerald-600 dark:group-hover:text-emerald-300 transition-colors">
+            Simulate Honest
+          </span>
+          <span class="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+            Natural GPS drift &amp; valid cell lock
+          </span>
+        </button>
+
+        <!-- 2. Simulate Fixed Point -->
+        <button
+          type="button"
+          data-scenario="fixed_point"
+          class="scenario-btn group relative flex flex-col items-start p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-amber-500/60 dark:hover:border-amber-500/60 hover:bg-amber-50/40 dark:hover:bg-amber-950/20 text-left transition-all duration-150 focus:outline-none focus:ring-2 focus:ring-amber-500/50"
+        >
+          <div class="w-full flex items-center justify-between mb-2">
+            <span class="w-8 h-8 rounded-lg bg-amber-500/15 text-amber-600 dark:text-amber-400 flex items-center justify-center">
+              <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+              </svg>
+            </span>
+            <span class="text-[11px] font-mono uppercase tracking-wide px-2 py-0.5 rounded bg-amber-500/10 text-amber-700 dark:text-amber-400">
+              Mock App
+            </span>
+          </div>
+          <span class="text-sm font-semibold text-slate-900 dark:text-white group-hover:text-amber-600 dark:group-hover:text-amber-300 transition-colors">
+            Simulate Fixed Point
+          </span>
+          <span class="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+            Zero coordinate jitter &amp; pinned lock
+          </span>
+        </button>
+
+        <!-- 3. Simulate Teleport -->
+        <button
+          type="button"
+          data-scenario="teleport"
+          class="scenario-btn group relative flex flex-col items-start p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-rose-500/60 dark:hover:border-rose-500/60 hover:bg-rose-50/40 dark:hover:bg-rose-950/20 text-left transition-all duration-150 focus:outline-none focus:ring-2 focus:ring-rose-500/50"
+        >
+          <div class="w-full flex items-center justify-between mb-2">
+            <span class="w-8 h-8 rounded-lg bg-rose-500/15 text-rose-600 dark:text-rose-400 flex items-center justify-center">
+              <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+              </svg>
+            </span>
+            <span class="text-[11px] font-mono uppercase tracking-wide px-2 py-0.5 rounded bg-rose-500/10 text-rose-700 dark:text-rose-400">
+              Velocity
+            </span>
+          </div>
+          <span class="text-sm font-semibold text-slate-900 dark:text-white group-hover:text-rose-600 dark:group-hover:text-rose-300 transition-colors">
+            Simulate Teleport
+          </span>
+          <span class="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+            Impossible jump across 42.8 km
+          </span>
+        </button>
+
+        <!-- 4. Simulate Replay -->
+        <button
+          type="button"
+          data-scenario="replay"
+          class="scenario-btn group relative flex flex-col items-start p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-purple-500/60 dark:hover:border-purple-500/60 hover:bg-purple-50/40 dark:hover:bg-purple-950/20 text-left transition-all duration-150 focus:outline-none focus:ring-2 focus:ring-purple-500/50"
+        >
+          <div class="w-full flex items-center justify-between mb-2">
+            <span class="w-8 h-8 rounded-lg bg-purple-500/15 text-purple-600 dark:text-purple-400 flex items-center justify-center">
+              <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+              </svg>
+            </span>
+            <span class="text-[11px] font-mono uppercase tracking-wide px-2 py-0.5 rounded bg-purple-500/10 text-purple-700 dark:text-purple-400">
+              GPX Loop
+            </span>
+          </div>
+          <span class="text-sm font-semibold text-slate-900 dark:text-white group-hover:text-purple-600 dark:group-hover:text-purple-300 transition-colors">
+            Simulate Replay
+          </span>
+          <span class="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+            Replayed route &amp; stale signature
+          </span>
+        </button>
+      </div>
+    </section>
+
+    <!-- Live Trace Terminal Window -->
+    <section aria-label="Live Trace" class="rounded-2xl overflow-hidden border border-slate-300 dark:border-slate-800 bg-[#0b1120] shadow-lg shadow-slate-950/20">
+      <!-- Terminal Chrome -->
+      <div class="flex flex-wrap items-center justify-between gap-2 px-4 py-3 bg-slate-900/95 border-b border-slate-800">
+        <div class="flex items-center gap-3">
+          <div class="flex items-center gap-1.5" aria-hidden="true">
+            <span class="w-3 h-3 rounded-full bg-rose-500/80"></span>
+            <span class="w-3 h-3 rounded-full bg-amber-500/80"></span>
+            <span class="w-3 h-3 rounded-full bg-emerald-500/80"></span>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-mono font-semibold text-slate-200 tracking-wide">Live Trace</span>
+            <span class="text-slate-600 text-xs font-mono">/</span>
+            <span id="trace-session-label" class="text-xs font-mono text-slate-400">spoof-agent-v2.4</span>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <span id="trace-timer" class="text-xs font-mono text-slate-400 tabular-nums px-2 py-0.5 rounded bg-slate-800/80">
+            0.00s
+          </span>
+          <span id="trace-state-badge" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded text-[11px] font-mono font-medium bg-slate-800 text-slate-300 border border-slate-700">
+            <span id="trace-state-dot" class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>
+            <span id="trace-state-text">IDLE</span>
+          </span>
+          <button
+            id="copy-trace-btn"
+            type="button"
+            class="px-2.5 py-1 rounded text-xs font-mono text-slate-300 hover:text-white bg-slate-800 hover:bg-slate-700 border border-slate-700 transition-colors"
+          >
+            Copy
+          </button>
+          <button
+            id="reset-trace-btn"
+            type="button"
+            class="px-2.5 py-1 rounded text-xs font-mono text-slate-300 hover:text-white bg-slate-800 hover:bg-slate-700 border border-slate-700 transition-colors"
+          >
+            Reset
+          </button>
+        </div>
+      </div>
+
+      <!-- Telemetry Bar -->
+      <div id="telemetry-strip" class="grid grid-cols-2 sm:grid-cols-4 gap-px bg-slate-800/70 border-b border-slate-800 text-xs font-mono">
+        <div class="bg-[#0d1526] px-4 py-2">
+          <span class="text-slate-500 block text-[10px] uppercase">Field Rep</span>
+          <span id="tel-rep" class="text-slate-200">—</span>
+        </div>
+        <div class="bg-[#0d1526] px-4 py-2">
+          <span class="text-slate-500 block text-[10px] uppercase">Coordinates</span>
+          <span id="tel-coords" class="text-slate-200">—</span>
+        </div>
+        <div class="bg-[#0d1526] px-4 py-2">
+          <span class="text-slate-500 block text-[10px] uppercase">Implied Speed</span>
+          <span id="tel-speed" class="text-slate-200">—</span>
+        </div>
+        <div class="bg-[#0d1526] px-4 py-2">
+          <span class="text-slate-500 block text-[10px] uppercase">Jitter (10s σ)</span>
+          <span id="tel-jitter" class="text-slate-200">—</span>
+        </div>
+      </div>
+
+      <!-- Terminal Body -->
+      <div
+        id="live-trace-output"
+        role="log"
+        aria-live="polite"
+        class="terminal-scroll h-72 overflow-y-auto p-4 sm:p-5 font-mono text-xs sm:text-[13px] leading-relaxed text-slate-300 space-y-2"
+      >
+        <div class="text-slate-400">
+          <span class="text-emerald-400">spoof-lab@agent</span>:<span class="text-indigo-400">~</span>$ awaiting check-in telemetry stream...
+        </div>
+        <div class="text-slate-500">
+          Select one of the 4 simulation buttons above to stream the AI Agent's reasoning steps.
+        </div>
+        <div id="terminal-cursor-row" class="flex items-center gap-1.5 text-slate-400 pt-1">
+          <span class="text-indigo-400">&gt;</span>
+          <span class="inline-block w-2 h-4 bg-indigo-400 cursor-blink"></span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Before vs After Result Section -->
+    <section aria-label="Before vs After Comparison">
+      <div class="flex items-center justify-between mb-3">
+        <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+          Before vs After — Verdict Comparison
+        </h2>
+        <span id="comparison-subtitle" class="text-xs text-slate-500 dark:text-slate-400">
+          Run a simulation to compare systems
+        </span>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <!-- Left Card: Old System -->
+        <article class="flex flex-col justify-between rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 sm:p-6 shadow-sm">
+          <div>
+            <div class="flex items-center justify-between gap-2 pb-4 border-b border-slate-100 dark:border-slate-800">
+              <div>
+                <span class="text-[11px] font-mono uppercase tracking-wider text-slate-400">Before</span>
+                <h3 class="text-lg font-semibold text-slate-900 dark:text-white">Old System</h3>
+              </div>
+              <span class="px-2.5 py-1 rounded-md text-xs font-medium bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400">
+                Static Geofence Only
+              </span>
+            </div>
+
+            <!-- Old System Verdict -->
+            <div class="mt-5">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                  Verdict
+                </span>
+                <span id="old-latency" class="text-xs font-mono text-slate-400">—</span>
+              </div>
+
+              <div id="old-verdict-box" class="mt-2.5 flex items-center gap-3 p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/25">
+                <div class="flex-shrink-0 w-10 h-10 rounded-full bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
+                  <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                  </svg>
+                </div>
+                <div>
+                  <div id="old-verdict-text" class="text-xl font-bold text-emerald-700 dark:text-emerald-400">
+                    Accepted
+                  </div>
+                  <div id="old-verdict-sub" class="text-xs text-emerald-700/80 dark:text-emerald-300/80">
+                    Within 100m store geofence radius
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Old System Explanation -->
+            <div class="mt-5 space-y-2">
+              <span class="text-xs font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                Rule Evaluation
+              </span>
+              <p id="old-reason" class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                Legacy validator checks only whether the reported latitude and longitude fall inside the client store's 100-meter radius. It cannot inspect sensor drift, travel velocity, or payload replays.
+              </p>
+            </div>
+          </div>
+
+          <div class="mt-5 pt-4 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
+            <span>Check-in Gate: <strong class="text-slate-700 dark:text-slate-200">Lat/Lng Radius</strong></span>
+            <span id="old-blindspot-tag" class="font-mono text-slate-400">Standby</span>
+          </div>
+        </article>
+
+        <!-- Right Card: New AI System -->
+        <article id="ai-card" class="flex flex-col justify-between rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 sm:p-6 shadow-sm transition-colors duration-300">
+          <div>
+            <div class="flex items-center justify-between gap-2 pb-4 border-b border-slate-100 dark:border-slate-800">
+              <div>
+                <span class="text-[11px] font-mono uppercase tracking-wider text-indigo-500 dark:text-indigo-400">After</span>
+                <h3 class="text-lg font-semibold text-slate-900 dark:text-white">New AI System</h3>
+              </div>
+              <span class="px-2.5 py-1 rounded-md text-xs font-medium bg-indigo-500/10 text-indigo-600 dark:text-indigo-300 border border-indigo-500/20">
+                Multi-Signal AI Agent
+              </span>
+            </div>
+
+            <!-- AI Verdict -->
+            <div class="mt-5">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                  AI Verdict
+                </span>
+                <span id="ai-confidence" class="text-xs font-mono text-slate-400">—</span>
+              </div>
+
+              <div id="ai-verdict-box" class="mt-2.5 flex items-center gap-3 p-4 rounded-xl bg-slate-100 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700/70 transition-all duration-300">
+                <div id="ai-verdict-icon" class="flex-shrink-0 w-10 h-10 rounded-full bg-slate-200 dark:bg-slate-700 text-slate-500 dark:text-slate-300 flex items-center justify-center">
+                  <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                  </svg>
+                </div>
+                <div>
+                  <div id="ai-verdict-text" class="text-xl font-bold text-slate-700 dark:text-slate-200">
+                    Awaiting Input
+                  </div>
+                  <div id="ai-verdict-sub" class="text-xs text-slate-500 dark:text-slate-400">
+                    Trigger a scenario to inspect AI verdict
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Risk Score Meter -->
+            <div class="mt-5">
+              <div class="flex items-center justify-between text-xs mb-1.5">
+                <span class="font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                  Risk Score
+                </span>
+                <span id="ai-risk-score" class="font-mono font-bold text-sm text-slate-700 dark:text-slate-200">
+                  -- / 100
+                </span>
+              </div>
+              <div class="w-full h-2.5 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+                <div id="ai-risk-bar" class="h-full rounded-full bg-slate-400 transition-all duration-500 ease-out" style="width: 0%;"></div>
+              </div>
+            </div>
+
+            <!-- Reason -->
+            <div class="mt-5 space-y-2">
+              <span class="text-xs font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                Reason
+              </span>
+              <p id="ai-reason" class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                No telemetry evaluated yet. The AI Agent cross-checks GPS jitter, IMU accelerometer variance, cell-tower triangulation, travel physics, and historical payload hashes.
+              </p>
+            </div>
+          </div>
+
+          <!-- Triggered Signals -->
+          <div class="mt-5 pt-4 border-t border-slate-100 dark:border-slate-800">
+            <div id="ai-signals" class="flex flex-wrap gap-1.5">
+              <span class="px-2 py-0.5 rounded text-[11px] font-mono bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400">
+                No signals triggered
+              </span>
+            </div>
+          </div>
+        </article>
+      </div>
+    </section>
+  </div>
+</div>
+
+<script>
+  (function () {
+    'use strict';
+
+    // Default to dark mode unless user previously chose light
+    try {
+      const savedTheme = localStorage.getItem('spoof_lab_theme');
+      if (savedTheme === 'light') {
+        document.documentElement.classList.remove('dark');
+      } else {
+        document.documentElement.classList.add('dark');
+      }
+    } catch (_) {
+      document.documentElement.classList.add('dark');
+    }
+
+    const SCENARIOS = {
+      honest: {
+        label: 'Simulate Honest',
+        sessionTag: 'case-honest-01',
+        telemetry: {
+          rep: 'REP-4102 (A. Mehta)',
+          coords: '19.076042, 72.877718',
+          speed: '24.6 km/h',
+          jitter: '3.42m (Natural)'
+        },
+        steps: [
+          { tag: 'INGEST', color: 'text-sky-400', text: 'Received check-in payload for Store #MUM-118 (Geofence: 100m).' },
+          { tag: 'GEO', color: 'text-indigo-400', text: 'Sampling 10-second GNSS window: horizontal drift σ = 3.42m, altitude variance = 1.8m.' },
+          { tag: 'VELOCITY', color: 'text-cyan-400', text: 'Previous check-in 18m 40s ago (7.6 km away) → implied speed 24.6 km/h (feasible).' },
+          { tag: 'SENSOR', color: 'text-emerald-400', text: 'Cell tower MCC/MNC & Wi-Fi BSSID match geofence sector; IMU shows walking cadence.' },
+          { tag: 'AGENT', color: 'text-violet-400', text: 'Evaluating spoofing heuristics... 0/6 anomaly flags triggered. Risk score: 6/100.' },
+          { tag: 'VERDICT', color: 'text-emerald-400', text: 'VERIFIED LEGITIMATE — Check-in approved and logged.' }
+        ],
+        oldSystem: {
+          latency: '14ms',
+          sub: 'Distance to store pin: 18.4m (≤ 100m)',
+          reason: 'Reported coordinates (19.076042, 72.877718) are 18.4 meters from the target retail outlet. Static radius check passed.',
+          blindspot: 'Correct Pass'
+        },
+        aiSystem: {
+          verdict: 'Verified Legitimate',
+          sub: 'Authentic field check-in confirmed',
+          isFraud: false,
+          riskScore: 6,
+          confidence: '99.1% conf.',
+          reason: 'Natural GNSS drift (3.42m), realistic 24.6 km/h transit velocity from prior visit, matching nearby cell-tower/Wi-Fi BSSIDs, and active walking accelerometer entropy confirm a genuine on-site visit.',
+          signals: ['Natural GPS Drift', 'Valid Transit Speed', 'Cell/Wi-Fi Match', 'Active IMU']
+        }
+      },
+
+      fixed_point: {
+        label: 'Simulate Fixed Point',
+        sessionTag: 'case-fixed-02',
+        telemetry: {
+          rep: 'REP-2089 (R. Kulkarni)',
+          coords: '19.076000, 72.877700',
+          speed: '0.0 km/h',
+          jitter: '0.00m (Frozen)'
+        },
+        steps: [
+          { tag: 'INGEST', color: 'text-sky-400', text: 'Received check-in payload for Store #MUM-118 (Geofence: 100m).' },
+          { tag: 'GEO', color: 'text-amber-400', text: 'ALERT: 12 consecutive GNSS samples identical to 6 decimal places (σ = 0.000m).' },
+          { tag: 'DEVICE', color: 'text-amber-400', text: 'Detected Android Mock Location provider hook & zero satellite SNR fluctuation.' },
+          { tag: 'SENSOR', color: 'text-rose-400', text: 'Cell-tower triangulation places device 6.4 km away from reported GPS pin.' },
+          { tag: 'AGENT', color: 'text-violet-400', text: 'Correlating static lock + mock provider + cell mismatch → Risk score: 94/100.' },
+          { tag: 'VERDICT', color: 'text-rose-400', text: 'FRAUD DETECTED — Fixed-point GPS spoofing blocked.' }
+        ],
+        oldSystem: {
+          latency: '11ms',
+          sub: 'Distance to store pin: 0.0m (≤ 100m)',
+          reason: 'Reported coordinates (19.076000, 72.877700) sit dead-center on the store geofence. Legacy system blindly accepted the check-in.',
+          blindspot: 'False Negative (Missed Fraud)'
+        },
+        aiSystem: {
+          verdict: 'Fraud Detected',
+          sub: 'Fixed-point GPS spoofing intercepted',
+          isFraud: true,
+          riskScore: 94,
+          confidence: '98.4% conf.',
+          reason: 'Twelve consecutive GPS readings showed 0.00m drift with rounded 6-decimal coordinates, Android Mock Location flags were active, and serving cell-tower triangulation placed the handset 6.4 km away.',
+          signals: ['Zero GPS Jitter', 'Mock Provider Flag', 'Cell Mismatch (6.4 km)']
+        }
+      },
+
+      teleport: {
+        label: 'Simulate Teleport',
+        sessionTag: 'case-teleport-03',
+        telemetry: {
+          rep: 'REP-3317 (S. Nair)',
+          coords: '19.218331, 72.978090',
+          speed: '3,210 km/h',
+          jitter: '1.10m (Synthetic)'
+        },
+        steps: [
+          { tag: 'INGEST', color: 'text-sky-400', text: 'Received check-in payload for Store #THN-404 (Geofence: 100m).' },
+          { tag: 'HISTORY', color: 'text-indigo-400', text: 'Fetching last verified anchor: Store #MUM-022 logged 48 seconds ago.' },
+          { tag: 'VELOCITY', color: 'text-rose-400', text: 'CRITICAL: Great-circle delta = 42.8 km in 48s → implied velocity 3,210 km/h (Mach 2.6).' },
+          { tag: 'SENSOR', color: 'text-amber-400', text: 'IP geolocation & serving cell tower remain anchored in South Mumbai.' },
+          { tag: 'AGENT', color: 'text-violet-400', text: 'Physics violation exceeds terrestrial speed threshold (140 km/h) → Risk score: 99/100.' },
+          { tag: 'VERDICT', color: 'text-rose-400', text: 'FRAUD DETECTED — Impossible travel / teleport spoof blocked.' }
+        ],
+        oldSystem: {
+          latency: '13ms',
+          sub: 'Distance to store pin: 22.1m (≤ 100m)',
+          reason: 'Reported coordinates (19.218331, 72.978090) fall inside Store #THN-404 geofence. Legacy system evaluates each check-in statelessly and accepted it.',
+          blindspot: 'False Negative (Missed Fraud)'
+        },
+        aiSystem: {
+          verdict: 'Fraud Detected',
+          sub: 'Impossible travel velocity detected',
+          isFraud: true,
+          riskScore: 99,
+          confidence: '99.8% conf.',
+          reason: 'Device jumped 42.8 km between Store #MUM-022 and Store #THN-404 in 48 seconds (3,210 km/h / Mach 2.6), while network IP and cell-tower IDs remained unchanged at the previous location.',
+          signals: ['Mach 2.6 Velocity', 'Stateless Jump', 'Stale Cell Sector']
+        }
+      },
+
+      replay: {
+        label: 'Simulate Replay',
+        sessionTag: 'case-replay-04',
+        telemetry: {
+          rep: 'REP-1954 (D. Joshi)',
+          coords: '19.113645, 72.869734',
+          speed: '18.2 km/h',
+          jitter: '2.95m (Cloned)'
+        },
+        steps: [
+          { tag: 'INGEST', color: 'text-sky-400', text: 'Received check-in payload for Store #AND-209 (Geofence: 100m).' },
+          { tag: 'GEO', color: 'text-indigo-400', text: 'Coordinate jitter (2.95m) and speed (18.2 km/h) appear superficially realistic.' },
+          { tag: 'HASH', color: 'text-purple-400', text: 'Running trajectory fingerprint check against 90-day visit archive...' },
+          { tag: 'REPLAY', color: 'text-rose-400', text: 'ALERT: 99.7% bearing/elevation curve match with Visit #88412 from 14 days ago.' },
+          { tag: 'CLOCK', color: 'text-amber-400', text: 'GNSS monotonic elapsedRealtimeNanos drifted -1,209,600s behind system wall clock.' },
+          { tag: 'AGENT', color: 'text-violet-400', text: 'Confirmed GPX route replay attack with stale sensor signature → Risk score: 91/100.' },
+          { tag: 'VERDICT', color: 'text-rose-400', text: 'FRAUD DETECTED — Historical telemetry replay blocked.' }
+        ],
+        oldSystem: {
+          latency: '12ms',
+          sub: 'Distance to store pin: 14.7m (≤ 100m)',
+          reason: 'Replayed coordinates (19.113645, 72.869734) are inside Store #AND-209 geofence with plausible speed. Legacy check-in validator accepted it.',
+          blindspot: 'False Negative (Missed Fraud)'
+        },
+        aiSystem: {
+          verdict: 'Fraud Detected',
+          sub: 'Replayed GPX trajectory intercepted',
+          isFraud: true,
+          riskScore: 91,
+          confidence: '97.2% conf.',
+          reason: 'Although GPS jitter looked organic, the 3D coordinate/bearing fingerprint matched Visit #88412 from 14 days earlier with 99.7% cosine similarity and a 14-day stale GNSS monotonic clock offset.',
+          signals: ['99.7% Route Match', 'Stale GNSS Clock', 'GPX Replay Attack']
+        }
+      }
+    };
+
+    let activeTimers = [];
+    let elapsedInterval = null;
+    let startTimeMs = 0;
+    let currentLogPlainText = '';
+
+    const scenarioButtons = document.querySelectorAll('.scenario-btn');
+    const liveTraceOutput = document.getElementById('live-trace-output');
+    const traceSessionLabel = document.getElementById('trace-session-label');
+    const traceTimer = document.getElementById('trace-timer');
+    const traceStateBadge = document.getElementById('trace-state-badge');
+    const traceStateDot = document.getElementById('trace-state-dot');
+    const traceStateText = document.getElementById('trace-state-text');
+    const headerStatusDot = document.getElementById('header-status-dot');
+    const headerStatusText = document.getElementById('header-status-text');
+    const comparisonSubtitle = document.getElementById('comparison-subtitle');
+
+    const telRep = document.getElementById('tel-rep');
+    const telCoords = document.getElementById('tel-coords');
+    const telSpeed = document.getElementById('tel-speed');
+    const telJitter = document.getElementById('tel-jitter');
+
+    const oldLatency = document.getElementById('old-latency');
+    const oldVerdictText = document.getElementById('old-verdict-text');
+    const oldVerdictSub = document.getElementById('old-verdict-sub');
+    const oldReason = document.getElementById('old-reason');
+    const oldBlindspotTag = document.getElementById('old-blindspot-tag');
+
+    const aiCard = document.getElementById('ai-card');
+    const aiConfidence = document.getElementById('ai-confidence');
+    const aiVerdictBox = document.getElementById('ai-verdict-box');
+    const aiVerdictIcon = document.getElementById('ai-verdict-icon');
+    const aiVerdictText = document.getElementById('ai-verdict-text');
+    const aiVerdictSub = document.getElementById('ai-verdict-sub');
+    const aiRiskScore = document.getElementById('ai-risk-score');
+    const aiRiskBar = document.getElementById('ai-risk-bar');
+    const aiReason = document.getElementById('ai-reason');
+    const aiSignals = document.getElementById('ai-signals');
+
+    function clearPendingSimulation() {
+      activeTimers.forEach((id) => clearTimeout(id));
+      activeTimers = [];
+      if (elapsedInterval) {
+        clearInterval(elapsedInterval);
+        elapsedInterval = null;
+      }
+    }
+
+    function formatTimestamp() {
+      const now = new Date();
+      return now.toTimeString().split(' ')[0] + '.' + String(now.getMilliseconds()).padStart(3, '0');
+    }
+
+    function setButtonHighlight(selectedKey) {
+      scenarioButtons.forEach((btn) => {
+        const isSelected = btn.dataset.scenario === selectedKey;
+        btn.classList.toggle('ring-2', isSelected);
+        btn.classList.toggle('ring-indigo-500', isSelected);
+        btn.classList.toggle('border-indigo-500', isSelected);
+        btn.classList.toggle('dark:border-indigo-500', isSelected);
+      });
+    }
+
+    function setTerminalStatus(mode) {
+      if (mode === 'running') {
+        traceStateText.textContent = 'ANALYZING';
+        traceStateDot.className = 'w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse';
+        traceStateBadge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded text-[11px] font-mono font-medium bg-amber-500/15 text-amber-300 border border-amber-500/30';
+        headerStatusDot.className = 'w-2 h-2 rounded-full bg-amber-400 animate-pulse';
+        headerStatusText.textContent = 'Analyzing Telemetry...';
+      } else if (mode === 'fraud') {
+        traceStateText.textContent = 'FRAUD FLAGGED';
+        traceStateDot.className = 'w-1.5 h-1.5 rounded-full bg-rose-400';
+        traceStateBadge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded text-[11px] font-mono font-medium bg-rose-500/15 text-rose-300 border border-rose-500/30';
+        headerStatusDot.className = 'w-2 h-2 rounded-full bg-rose-500';
+        headerStatusText.textContent = 'Fraud Blocked';
+      } else if (mode === 'clean') {
+        traceStateText.textContent = 'VERIFIED';
+        traceStateDot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-400';
+        traceStateBadge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded text-[11px] font-mono font-medium bg-emerald-500/15 text-emerald-300 border border-emerald-500/30';
+        headerStatusDot.className = 'w-2 h-2 rounded-full bg-emerald-500';
+        headerStatusText.textContent = 'Check-In Verified';
+      } else {
+        traceStateText.textContent = 'IDLE';
+        traceStateDot.className = 'w-1.5 h-1.5 rounded-full bg-slate-400';
+        traceStateBadge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded text-[11px] font-mono font-medium bg-slate-800 text-slate-300 border border-slate-700';
+        headerStatusDot.className = 'w-2 h-2 rounded-full bg-emerald-500';
+        headerStatusText.textContent = 'Agent Ready';
+      }
+    }
+
+    function renderCursorRow(labelText) {
+      const existing = document.getElementById('terminal-cursor-row');
+      if (existing) existing.remove();
+      const row = document.createElement('div');
+      row.id = 'terminal-cursor-row';
+      row.className = 'flex items-center gap-2 text-slate-400 pt-1';
+      row.innerHTML = `<span class="text-indigo-400">&gt;</span><span>${labelText}</span><span class="inline-block w-2 h-4 bg-indigo-400 cursor-blink"></span>`;
+      liveTraceOutput.appendChild(row);
+      liveTraceOutput.scrollTop = liveTraceOutput.scrollHeight;
+    }
+
+    function appendTraceLine(tag, colorClass, text) {
+      const cursor = document.getElementById('terminal-cursor-row');
+      if (cursor) cursor.remove();
+
+      const ts = formatTimestamp();
+      const line = document.createElement('div');
+      line.className = 'trace-line flex items-start gap-2';
+      line.innerHTML = `
+        <span class="text-slate-500 select-none shrink-0">[${ts}]</span>
+        <span class="${colorClass} font-semibold shrink-0">[${tag}]</span>
+        <span class="text-slate-200">${text}</span>
+      `;
+      liveTraceOutput.appendChild(line);
+      currentLogPlainText += `[${ts}] [${tag}] ${text}\n`;
+      liveTraceOutput.scrollTop = liveTraceOutput.scrollHeight;
+    }
+
+    function setEvaluatingCards(scenario) {
+      comparisonSubtitle.textContent = `Evaluating: ${scenario.label}...`;
+
+      oldLatency.textContent = scenario.oldSystem.latency;
+      oldVerdictText.textContent = 'Accepted';
+      oldVerdictSub.textContent = scenario.oldSystem.sub;
+      oldReason.textContent = scenario.oldSystem.reason;
+      oldBlindspotTag.textContent = scenario.oldSystem.blindspot;
+      oldBlindspotTag.className = scenario.aiSystem.isFraud
+        ? 'font-mono text-rose-500 dark:text-rose-400 font-medium'
+        : 'font-mono text-emerald-600 dark:text-emerald-400 font-medium';
+
+      aiCard.className = 'flex flex-col justify-between rounded-2xl bg-white dark:bg-slate-900 border border-indigo-400/60 dark:border-indigo-500/50 p-5 sm:p-6 shadow-sm transition-colors duration-300';
+      aiConfidence.textContent = 'Computing...';
+      aiVerdictBox.className = 'mt-2.5 flex items-center gap-3 p-4 rounded-xl bg-indigo-500/10 border border-indigo-500/25 transition-all duration-300';
+      aiVerdictIcon.className = 'flex-shrink-0 w-10 h-10 rounded-full bg-indigo-500/20 text-indigo-600 dark:text-indigo-400 flex items-center justify-center animate-spin';
+      aiVerdictIcon.innerHTML = `
+        <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+        </svg>
+      `;
+      aiVerdictText.className = 'text-xl font-bold text-indigo-700 dark:text-indigo-300';
+      aiVerdictText.textContent = 'Analyzing...';
+      aiVerdictSub.className = 'text-xs text-indigo-700/80 dark:text-indigo-300/80';
+      aiVerdictSub.textContent = 'Running multi-signal fraud heuristics';
+
+      aiRiskScore.textContent = '... / 100';
+      aiRiskScore.className = 'font-mono font-bold text-sm text-indigo-600 dark:text-indigo-400';
+      aiRiskBar.style.width = '35%';
+      aiRiskBar.className = 'h-full rounded-full bg-indigo-500 transition-all duration-500 ease-out animate-pulse';
+
+      aiReason.textContent = 'Inspecting GNSS jitter, cell-tower triangulation, IMU variance, and historical route hashes...';
+      aiSignals.innerHTML = `
+        <span class="px-2 py-0.5 rounded text-[11px] font-mono bg-indigo-500/10 text-indigo-600 dark:text-indigo-300">
+          Streaming live trace...
+        </span>
+      `;
+    }
+
+    function renderFinalAiCard(scenario) {
+      const ai = scenario.aiSystem;
+      comparisonSubtitle.textContent = `Completed: ${scenario.label}`;
+      aiConfidence.textContent = ai.confidence;
+
+      if (ai.isFraud) {
+        aiCard.className = 'flex flex-col justify-between rounded-2xl bg-white dark:bg-slate-900 border border-rose-500/50 dark:border-rose-500/40 p-5 sm:p-6 shadow-sm transition-colors duration-300';
+        aiVerdictBox.className = 'mt-2.5 flex items-center gap-3 p-4 rounded-xl bg-rose-500/10 border border-rose-500/30 transition-all duration-300';
+        aiVerdictIcon.className = 'flex-shrink-0 w-10 h-10 rounded-full bg-rose-500/20 text-rose-600 dark:text-rose-400 flex items-center justify-center';
+        aiVerdictIcon.innerHTML = `
+          <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+          </svg>
+        `;
+        aiVerdictText.className = 'text-xl font-bold text-rose-700 dark:text-rose-400';
+        aiVerdictSub.className = 'text-xs text-rose-700/80 dark:text-rose-300/80';
+        aiRiskScore.className = 'font-mono font-bold text-sm text-rose-600 dark:text-rose-400';
+        aiRiskBar.className = 'h-full rounded-full bg-rose-500 transition-all duration-500 ease-out';
+      } else {
+        aiCard.className = 'flex flex-col justify-between rounded-2xl bg-white dark:bg-slate-900 border border-emerald-500/50 dark:border-emerald-500/40 p-5 sm:p-6 shadow-sm transition-colors duration-300';
+        aiVerdictBox.className = 'mt-2.5 flex items-center gap-3 p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/30 transition-all duration-300';
+        aiVerdictIcon.className = 'flex-shrink-0 w-10 h-10 rounded-full bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 flex items-center justify-center';
+        aiVerdictIcon.innerHTML = `
+          <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+          </svg>
+        `;
+        aiVerdictText.className = 'text-xl font-bold text-emerald-700 dark:text-emerald-400';
+        aiVerdictSub.className = 'text-xs text-emerald-700/80 dark:text-emerald-300/80';
+        aiRiskScore.className = 'font-mono font-bold text-sm text-emerald-600 dark:text-emerald-400';
+        aiRiskBar.className = 'h-full rounded-full bg-emerald-500 transition-all duration-500 ease-out';
+      }
+
+      aiVerdictText.textContent = ai.verdict;
+      aiVerdictSub.textContent = ai.sub;
+      aiRiskScore.textContent = `${ai.riskScore} / 100`;
+      aiRiskBar.style.width = `${ai.riskScore}%`;
+      aiReason.textContent = ai.reason;
+
+      const badgeTone = ai.isFraud
+        ? 'bg-rose-500/10 text-rose-700 dark:text-rose-300 border border-rose-500/25'
+        : 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25';
+
+      aiSignals.innerHTML = ai.signals
+        .map((sig) => `<span class="px-2.5 py-0.5 rounded-md text-[11px] font-mono ${badgeTone}">${sig}</span>`)
+        .join('');
+    }
+
+    function runSimulation(scenarioKey) {
+      const scenario = SCENARIOS[scenarioKey];
+      if (!scenario) return;
+
+      clearPendingSimulation();
+      setButtonHighlight(scenarioKey);
+      setTerminalStatus('running');
+
+      traceSessionLabel.textContent = scenario.sessionTag;
+      telRep.textContent = scenario.telemetry.rep;
+      telCoords.textContent = scenario.telemetry.coords;
+      telSpeed.textContent = scenario.telemetry.speed;
+      telJitter.textContent = scenario.telemetry.jitter;
+
+      liveTraceOutput.innerHTML = '';
+      currentLogPlainText = '';
+      const headerLine = document.createElement('div');
+      headerLine.className = 'text-slate-400 pb-1 border-b border-slate-800/80 mb-2';
+      headerLine.innerHTML = `<span class="text-emerald-400">spoof-lab@agent</span>:<span class="text-indigo-400">~</span>$ run --scenario <span class="text-white font-semibold">${scenarioKey}</span>`;
+      liveTraceOutput.appendChild(headerLine);
+      currentLogPlainText += `$ run --scenario ${scenarioKey}\n`;
+
+      renderCursorRow('initializing pipeline...');
+      setEvaluatingCards(scenario);
+
+      startTimeMs = performance.now();
+      traceTimer.textContent = '0.00s';
+      elapsedInterval = setInterval(() => {
+        const sec = ((performance.now() - startTimeMs) / 1000).toFixed(2);
+        traceTimer.textContent = `${sec}s`;
+      }, 50);
+
+      let cumulativeDelay = 320;
+      scenario.steps.forEach((step, idx) => {
+        const isLast = idx === scenario.steps.length - 1;
+        const timerId = setTimeout(() => {
+          appendTraceLine(step.tag, step.color, step.text);
+          if (!isLast) {
+            renderCursorRow('thinking...');
+          } else {
+            if (elapsedInterval) {
+              clearInterval(elapsedInterval);
+              elapsedInterval = null;
+            }
+            const finalSec = ((performance.now() - startTimeMs) / 1000).toFixed(2);
+            traceTimer.textContent = `${finalSec}s`;
+            setTerminalStatus(scenario.aiSystem.isFraud ? 'fraud' : 'clean');
+            renderFinalAiCard(scenario);
+            renderCursorRow('ready for next simulation');
+          }
+        }, cumulativeDelay);
+
+        activeTimers.push(timerId);
+        cumulativeDelay += 460;
+      });
+    }
+
+    function resetDashboard() {
+      clearPendingSimulation();
+      setButtonHighlight(null);
+      setTerminalStatus('idle');
+
+      traceSessionLabel.textContent = 'spoof-agent-v2.4';
+      traceTimer.textContent = '0.00s';
+      telRep.textContent = '—';
+      telCoords.textContent = '—';
+      telSpeed.textContent = '—';
+      telJitter.textContent = '—';
+      currentLogPlainText = '';
+
+      liveTraceOutput.innerHTML = `
+        <div class="text-slate-400">
+          <span class="text-emerald-400">spoof-lab@agent</span>:<span class="text-indigo-400">~</span>$ awaiting check-in telemetry stream...
+        </div>
+        <div class="text-slate-500">
+          Select one of the 4 simulation buttons above to stream the AI Agent's reasoning steps.
+        </div>
+      `;
+      renderCursorRow('');
+
+      comparisonSubtitle.textContent = 'Run a simulation to compare systems';
+      oldLatency.textContent = '—';
+      oldVerdictText.textContent = 'Accepted';
+      oldVerdictSub.textContent = 'Within 100m store geofence radius';
+      oldReason.textContent = "Legacy validator checks only whether the reported latitude and longitude fall inside the client store's 100-meter radius. It cannot inspect sensor drift, travel velocity, or payload replays.";
+      oldBlindspotTag.textContent = 'Standby';
+      oldBlindspotTag.className = 'font-mono text-slate-400';
+
+      aiCard.className = 'flex flex-col justify-between rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 sm:p-6 shadow-sm transition-colors duration-300';
+      aiConfidence.textContent = '—';
+      aiVerdictBox.className = 'mt-2.5 flex items-center gap-3 p-4 rounded-xl bg-slate-100 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700/70 transition-all duration-300';
+      aiVerdictIcon.className = 'flex-shrink-0 w-10 h-10 rounded-full bg-slate-200 dark:bg-slate-700 text-slate-500 dark:text-slate-300 flex items-center justify-center';
+      aiVerdictIcon.innerHTML = `
+        <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+        </svg>
+      `;
+      aiVerdictText.className = 'text-xl font-bold text-slate-700 dark:text-slate-200';
+      aiVerdictText.textContent = 'Awaiting Input';
+      aiVerdictSub.className = 'text-xs text-slate-500 dark:text-slate-400';
+      aiVerdictSub.textContent = 'Trigger a scenario to inspect AI verdict';
+      aiRiskScore.textContent = '-- / 100';
+      aiRiskScore.className = 'font-mono font-bold text-sm text-slate-700 dark:text-slate-200';
+      aiRiskBar.style.width = '0%';
+      aiRiskBar.className = 'h-full rounded-full bg-slate-400 transition-all duration-500 ease-out';
+      aiReason.textContent = 'No telemetry evaluated yet. The AI Agent cross-checks GPS jitter, IMU accelerometer variance, cell-tower triangulation, travel physics, and historical payload hashes.';
+      aiSignals.innerHTML = `
+        <span class="px-2 py-0.5 rounded text-[11px] font-mono bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400">
+          No signals triggered
+        </span>
+      `;
+    }
+
+    scenarioButtons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        runSimulation(btn.dataset.scenario);
+      });
+    });
+
+    document.getElementById('reset-trace-btn').addEventListener('click', resetDashboard);
+
+    const copyBtn = document.getElementById('copy-trace-btn');
+    copyBtn.addEventListener('click', () => {
+      const textToCopy = currentLogPlainText.trim() || liveTraceOutput.innerText.trim();
+      const showCopied = () => {
+        copyBtn.textContent = 'Copied!';
+        setTimeout(() => {
+          copyBtn.textContent = 'Copy';
+        }, 1500);
+      };
+
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(textToCopy).then(showCopied).catch(() => {
+          const ta = document.createElement('textarea');
+          ta.value = textToCopy;
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          try { document.execCommand('copy'); } catch (_) {}
+          document.body.removeChild(ta);
+          showCopied();
+        });
+      } else {
+        const ta = document.createElement('textarea');
+        ta.value = textToCopy;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand('copy'); } catch (_) {}
+        document.body.removeChild(ta);
+        showCopied();
+      }
+    });
+
+    const themeToggleBtn = document.getElementById('theme-toggle-btn');
+    themeToggleBtn.addEventListener('click', () => {
+      const htmlEl = document.documentElement;
+      const isDark = htmlEl.classList.toggle('dark');
+      try {
+        localStorage.setItem('spoof_lab_theme', isDark ? 'dark' : 'light');
+      } catch (_) {}
+    });
+  })();
+</script>
+{% endblock %}

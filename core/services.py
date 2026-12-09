@@ -12,23 +12,19 @@ def calculate_distance_meters(lat1, lon1, lat2, lon2):
     return R * c
 
 def process_checkin(visit, lat, lng, accuracy_m):
-    """Calculates distance, determines status, and saves the CheckIn."""
     outlet = visit.outlet
     distance = calculate_distance_meters(lat, lng, outlet.latitude, outlet.longitude)
     
-    # Geofence rule: 100 meters
-    status = 'accepted' if distance <= 100 else 'rejected'
-    
-    checkin = CheckIn.objects.create(
-        visit=visit,
-        latitude=lat,
-        longitude=lng,
-        accuracy_m=accuracy_m,
-        distance_m=round(distance, 2),
-        status=status
+    # NEW: Reject if GPS accuracy is worse than 50 meters
+    if accuracy_m and accuracy_m > 50:
+        status = 'rejected'
+    else:
+        status = 'accepted' if distance <= 100 else 'rejected'
+        
+    return CheckIn.objects.create(
+        visit=visit, latitude=lat, longitude=lng,
+        accuracy_m=accuracy_m, distance_m=round(distance, 2), status=status
     )
-    return checkin
-
 def plan_route(visits, depot_lat=19.9975, depot_lng=73.7898):
     """
     Nearest-Neighbor heuristic: Starts at depot, goes to closest outlet, 

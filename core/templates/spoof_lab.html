@@ -1,0 +1,208 @@
+{% extends 'core/base.html' %}
+{% block content %}
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<script>
+  tailwind.config = {
+    darkMode: 'class',
+    theme: {
+      extend: {
+        fontFamily: {
+          sans: ['Inter', 'ui-sans-serif', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
+          mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace']
+        }
+      }
+    }
+  };
+</script>
+<style>
+  @keyframes blink { 0%, 49% { opacity: 1; } 50%, 100% { opacity: 0; } }
+  .cursor-blink { animation: blink 1s step-end infinite; }
+  @keyframes fadeSlideIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+  .trace-line { animation: fadeSlideIn 0.22s ease-out forwards; }
+  .terminal-scroll::-webkit-scrollbar { width: 6px; }
+  .terminal-scroll::-webkit-scrollbar-track { background: transparent; }
+  .terminal-scroll::-webkit-scrollbar-thumb { background: #334155; border-radius: 9999px; }
+  .terminal-scroll::-webkit-scrollbar-thumb:hover { background: #475569; }
+</style>
+
+<div class="min-h-screen bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 font-sans antialiased transition-colors duration-200">
+  <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
+    <div style="display: none;">{% csrf_token %}</div>
+
+    <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-5 border-b border-slate-200 dark:border-slate-800/80">
+      <div class="flex items-start sm:items-center gap-3.5">
+        <div class="flex-shrink-0 w-11 h-11 rounded-xl bg-indigo-600/15 border border-indigo-500/30 flex items-center justify-center text-indigo-600 dark:text-indigo-400">
+          <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z" /></svg>
+        </div>
+        <div>
+          <div class="flex flex-wrap items-center gap-2.5">
+            <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-white">AI Fraud Simulator</h1>
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-indigo-500/10 text-indigo-600 dark:text-indigo-300 border border-indigo-500/25">
+              <span class="w-1.5 h-1.5 rounded-full bg-indigo-500 animate-pulse"></span> Spoof Lab
+            </span>
+          </div>
+          <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">Field-sales GPS check-in verification sandbox — compare legacy geofencing against the AI Agent.</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2.5 self-start sm:self-center">
+        <span id="header-status-pill" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-200/70 dark:bg-slate-900 border border-slate-300 dark:border-slate-800 text-slate-600 dark:text-slate-300">
+          <span id="header-status-dot" class="w-2 h-2 rounded-full bg-emerald-500"></span>
+          <span id="header-status-text">Agent Ready</span>
+        </span>
+      </div>
+    </header>
+
+    <section aria-label="Simulation Scenarios">
+      <div class="flex items-center justify-between mb-3">
+        <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Select GPS Check-In Scenario</h2>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        <button type="button" data-scenario="honest" class="scenario-btn group relative flex flex-col items-start p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-emerald-500/60 text-left transition-all focus:outline-none focus:ring-2 focus:ring-emerald-500/50">
+          <span class="text-sm font-semibold text-slate-900 dark:text-white group-hover:text-emerald-600">Simulate Honest</span>
+        </button>
+        <button type="button" data-scenario="fixed_point" class="scenario-btn group relative flex flex-col items-start p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-amber-500/60 text-left transition-all focus:outline-none focus:ring-2 focus:ring-amber-500/50">
+          <span class="text-sm font-semibold text-slate-900 dark:text-white group-hover:text-amber-600">Simulate Fixed Point</span>
+        </button>
+        <button type="button" data-scenario="teleport" class="scenario-btn group relative flex flex-col items-start p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-rose-500/60 text-left transition-all focus:outline-none focus:ring-2 focus:ring-rose-500/50">
+          <span class="text-sm font-semibold text-slate-900 dark:text-white group-hover:text-rose-600">Simulate Teleport</span>
+        </button>
+        <button type="button" data-scenario="replay" class="scenario-btn group relative flex flex-col items-start p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-purple-500/60 text-left transition-all focus:outline-none focus:ring-2 focus:ring-purple-500/50">
+          <span class="text-sm font-semibold text-slate-900 dark:text-white group-hover:text-purple-600">Simulate Replay</span>
+        </button>
+      </div>
+    </section>
+
+    <section aria-label="Live Trace" class="rounded-2xl overflow-hidden border border-slate-300 dark:border-slate-800 bg-[#0b1120] shadow-lg">
+      <div class="flex items-center justify-between px-4 py-3 bg-slate-900/95 border-b border-slate-800">
+        <span class="text-xs font-mono font-semibold text-slate-200">Live Trace / <span id="trace-session-label">spoof-agent-v2.4</span></span>
+        <div class="flex items-center gap-2">
+          <span id="trace-timer" class="text-xs font-mono text-slate-400 bg-slate-800/80 px-2 py-0.5 rounded">0.00s</span>
+          <span id="trace-state-badge" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded text-[11px] font-mono bg-slate-800 text-slate-300 border border-slate-700">
+            <span id="trace-state-dot" class="w-1.5 h-1.5 rounded-full bg-slate-400"></span><span id="trace-state-text">IDLE</span>
+          </span>
+        </div>
+      </div>
+      <div id="live-trace-output" class="h-72 overflow-y-auto p-4 font-mono text-xs text-slate-300 space-y-2">
+        <div class="text-slate-400"><span class="text-emerald-400">spoof-lab@agent</span>:<span class="text-indigo-400">~</span>$ awaiting telemetry...</div>
+      </div>
+    </section>
+
+    <section class="grid grid-cols-1 md:grid-cols-2 gap-5">
+      <article class="flex flex-col bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 rounded-2xl shadow-sm">
+        <span class="text-[11px] font-mono text-slate-400 uppercase">Before</span>
+        <h3 class="text-lg font-semibold text-slate-900 dark:text-white mb-4">Old System</h3>
+        <div class="flex items-center gap-3 p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/25">
+          <div class="text-xl font-bold text-emerald-700 dark:text-emerald-400" id="old-verdict-text">Accepted</div>
+        </div>
+        <p id="old-reason" class="mt-4 text-sm text-slate-600 dark:text-slate-300">Legacy validator checks only the 100-meter radius.</p>
+      </article>
+
+      <article id="ai-card" class="flex flex-col bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 rounded-2xl shadow-sm transition-colors duration-300">
+        <span class="text-[11px] font-mono text-indigo-500 uppercase">After</span>
+        <h3 class="text-lg font-semibold text-slate-900 dark:text-white mb-4">New AI System</h3>
+        <div id="ai-verdict-box" class="flex items-center gap-3 p-4 rounded-xl bg-slate-100 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700/70">
+          <div id="ai-verdict-text" class="text-xl font-bold text-slate-700 dark:text-slate-200">Awaiting Input</div>
+        </div>
+        <div class="mt-4">
+          <div class="flex justify-between text-xs mb-1.5">
+            <span class="text-slate-500 uppercase tracking-wider">Risk Score</span>
+            <span id="ai-risk-score" class="font-mono font-bold text-slate-700 dark:text-slate-200">-- / 100</span>
+          </div>
+          <div class="w-full h-2.5 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+            <div id="ai-risk-bar" class="h-full rounded-full bg-slate-400 transition-all duration-500" style="width: 0%;"></div>
+          </div>
+        </div>
+        <p id="ai-reason" class="mt-4 text-sm text-slate-600 dark:text-slate-300">No telemetry evaluated yet.</p>
+      </article>
+    </section>
+  </div>
+</div>
+
+<script>
+  const scenarioButtons = document.querySelectorAll('.scenario-btn');
+  const liveTraceOutput = document.getElementById('live-trace-output');
+  const oldVerdictText = document.getElementById('old-verdict-text');
+  const oldReason = document.getElementById('old-reason');
+  const aiCard = document.getElementById('ai-card');
+  const aiVerdictBox = document.getElementById('ai-verdict-box');
+  const aiVerdictText = document.getElementById('ai-verdict-text');
+  const aiRiskScore = document.getElementById('ai-risk-score');
+  const aiRiskBar = document.getElementById('ai-risk-bar');
+  const aiReason = document.getElementById('ai-reason');
+  const traceTimer = document.getElementById('trace-timer');
+  
+  function appendTraceLine(tag, colorClass, text) {
+    const line = document.createElement('div');
+    line.className = 'flex items-start gap-2';
+    line.innerHTML = `<span class="${colorClass} font-semibold shrink-0">[${tag}]</span><span class="text-slate-200">${text}</span>`;
+    liveTraceOutput.appendChild(line);
+    liveTraceOutput.scrollTop = liveTraceOutput.scrollHeight;
+  }
+
+  async function runSimulation(scenarioKey) {
+    liveTraceOutput.innerHTML = '';
+    oldVerdictText.textContent = 'Accepted';
+    oldReason.textContent = 'Legacy validator accepted the coordinates.';
+    aiVerdictBox.className = 'flex items-center gap-3 p-4 rounded-xl bg-indigo-500/10 border border-indigo-500/25';
+    aiVerdictText.className = 'text-xl font-bold text-indigo-700 dark:text-indigo-300';
+    aiVerdictText.textContent = 'Analyzing...';
+    aiRiskBar.className = 'h-full rounded-full bg-indigo-500 animate-pulse';
+    aiRiskBar.style.width = '35%';
+    aiRiskScore.textContent = '... / 100';
+    aiReason.textContent = 'Running multi-signal fraud heuristics...';
+
+    const steps = [
+      { tag: 'INGEST', color: 'text-sky-400', text: 'Received check-in payload (Geofence: 100m).' },
+      { tag: 'GEO', color: 'text-amber-400', text: 'Analyzing GNSS window and coordinate jitter...' },
+      { tag: 'AGENT', color: 'text-violet-400', text: 'Querying FastAPI AI backend for verdict...' }
+    ];
+
+    for (let i = 0; i < steps.length; i++) {
+        appendTraceLine(steps[i].tag, steps[i].color, steps[i].text);
+        await new Promise(r => setTimeout(r, 600));
+    }
+
+    try {
+      const start = performance.now();
+      const response = await fetch('http://127.0.0.1:8001/api/analyze-checkin', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ scenario_type: scenarioKey })
+      });
+      const data = await response.json();
+      const latency = ((performance.now() - start) / 1000).toFixed(2);
+      
+      traceTimer.textContent = `${latency}s`;
+      appendTraceLine('VERDICT', 'text-rose-400', `AI returned: ${data.verdict}`);
+
+      const isFraud = data.verdict.includes('Fraud');
+      
+      if (isFraud) {
+        aiCard.className = 'flex flex-col bg-white dark:bg-slate-900 border border-rose-500/50 p-6 rounded-2xl shadow-sm transition-colors duration-300';
+        aiVerdictBox.className = 'flex items-center gap-3 p-4 rounded-xl bg-rose-500/10 border border-rose-500/30';
+        aiVerdictText.className = 'text-xl font-bold text-rose-700 dark:text-rose-400';
+        aiRiskScore.className = 'font-mono font-bold text-sm text-rose-600 dark:text-rose-400';
+        aiRiskBar.className = 'h-full rounded-full bg-rose-500';
+        aiRiskBar.style.width = '95%';
+        aiRiskScore.textContent = '95 / 100';
+      } else {
+        aiCard.className = 'flex flex-col bg-white dark:bg-slate-900 border border-emerald-500/50 p-6 rounded-2xl shadow-sm transition-colors duration-300';
+        aiVerdictBox.className = 'flex items-center gap-3 p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/30';
+        aiVerdictText.className = 'text-xl font-bold text-emerald-700 dark:text-emerald-400';
+        aiRiskScore.className = 'font-mono font-bold text-sm text-emerald-600 dark:text-emerald-400';
+        aiRiskBar.className = 'h-full rounded-full bg-emerald-500';
+        aiRiskBar.style.width = '5%';
+        aiRiskScore.textContent = '5 / 100';
+      }
+      
+      aiVerdictText.textContent = data.verdict;
+      aiReason.textContent = data.reason;
+
+    } catch (error) {
+      alert("Error connecting to FastAPI on port 8001.");
+    }
+  }
+
+  scenarioButtons.forEach(btn => btn.addEventListener('click', () => runSimulation(btn.dataset.scenario)));
+</script>
+{% endblock %}

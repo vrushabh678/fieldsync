@@ -77,7 +77,8 @@ def login_view(request):
         user = authenticate(request, username=username, password=password)
         if user is not None:
             login(request, user)
-            return redirect('dashboard')
+            next_url = request.GET.get('next', 'dashboard') 
+            return redirect(next_url)
     return render(request, 'core/login.html')
 
 def logout_view(request):
@@ -126,3 +127,7 @@ def ui_check_in(request, visit_id):
         return JsonResponse({"status": "accepted", "message": f"Success! {checkin.distance_m}m from outlet."})
     else:
         return JsonResponse({"status": "rejected", "message": f"Rejected! Too far ({checkin.distance_m}m)."})
+
+@login_required(login_url='login')
+def spoof_lab(request):
+    return render(request, 'core/spoof_v2.html') # <-- CHANGED FILENAME HERE

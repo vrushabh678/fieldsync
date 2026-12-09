@@ -1,0 +1,58 @@
+{% extends 'core/base.html' %}
+{% block content %}
+<div class="min-h-screen bg-slate-50 p-8">
+  <h1 class="text-3xl font-bold mb-6">AI Fraud Simulator</h1>
+  
+  <div class="flex gap-4 mb-8">
+    <button onclick="runSimulation('honest')" class="bg-green-600 text-white px-4 py-2 rounded">Simulate Honest</button>
+    <button onclick="runSimulation('teleport')" class="bg-red-600 text-white px-4 py-2 rounded">Simulate Teleport</button>
+  </div>
+
+  <div class="grid grid-cols-2 gap-4">
+    <div class="bg-white p-4 rounded shadow">
+      <h2 class="font-bold">Old System</h2>
+      <p id="old-verdict-text" class="text-green-600 font-bold text-xl mt-2">Accepted</p>
+    </div>
+    
+    <div id="ai-card" class="bg-white p-4 rounded shadow border-2 border-gray-200">
+      <h2 class="font-bold">New AI System</h2>
+      <p id="ai-verdict-text" class="text-gray-500 font-bold text-xl mt-2">Awaiting Input</p>
+      <p id="ai-reason" class="text-sm text-gray-500 mt-2">No telemetry evaluated yet.</p>
+    </div>
+  </div>
+</div>
+
+<script>
+  async function runSimulation(scenarioKey) {
+    // Reset UI
+    document.getElementById('ai-verdict-text').textContent = 'Analyzing...';
+    document.getElementById('ai-reason').textContent = 'Calling FastAPI backend...';
+    const aiCard = document.getElementById('ai-card');
+    aiCard.className = 'bg-white p-4 rounded shadow border-2 border-indigo-500';
+
+    try {
+      const response = await fetch('http://127.0.0.1:8001/api/analyze-checkin', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ scenario_type: scenarioKey })
+      });
+      const data = await response.json();
+      
+      // Update UI with REAL data
+      document.getElementById('ai-verdict-text').textContent = data.verdict;
+      document.getElementById('ai-reason').textContent = data.reason;
+      
+      if (data.verdict.includes('Fraud')) {
+        aiCard.className = 'bg-white p-4 rounded shadow border-2 border-red-500';
+        document.getElementById('ai-verdict-text').className = 'text-red-600 font-bold text-xl mt-2';
+      } else {
+        aiCard.className = 'bg-white p-4 rounded shadow border-2 border-green-500';
+        document.getElementById('ai-verdict-text').className = 'text-green-600 font-bold text-xl mt-2';
+      }
+
+    } catch (error) {
+      alert("Error connecting to FastAPI on port 8001.");
+    }
+  }
+</script>
+{% endblock %}

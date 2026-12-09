@@ -1,154 +1,256 @@
 {% extends 'core/base.html' %}
+{% block body_class %}bg-gray-50 text-gray-900{% endblock %}
 
 {% block content %}
-<!-- Leaflet Map CSS & JS -->
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<!-- Leaflet CSS -->
+<link
+  rel="stylesheet"
+  href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+/>
+
+<div class="max-w-7xl mx-auto space-y-6">
+  <!-- Hidden CSRF token for fetch() POST requests -->
+  <div class="hidden">{% csrf_token %}</div>
+
+  <!-- Header -->
+  <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-6 border-b border-gray-200">
+    <div>
+      <div class="flex items-center gap-3">
+        <h1 class="text-3xl font-bold tracking-tight text-gray-900">My Day</h1>
+        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-600 border border-indigo-200">
+          <span class="w-1.5 h-1.5 rounded-full bg-indigo-600"></span>
+          Agent View
+        </span>
+      </div>
+      <p class="mt-1 text-sm text-gray-500">
+        Welcome back, <span class="font-medium text-gray-700">{{ user.username|title }}</span>
+      </p>
+    </div>
+
+    <div class="text-xs font-medium text-gray-500 bg-white border border-gray-200 rounded-xl px-4 py-2.5 shadow-sm self-start sm:self-center">
+      Live GPS Verification Active
+    </div>
+  </header>
+
+  <!-- Stats Cards -->
+  <section class="grid grid-cols-1 sm:grid-cols-2 gap-5" aria-label="Daily Summary">
+    <!-- Card 1: Today's Visits -->
+    <div class="bg-white rounded-2xl shadow-sm border border-gray-200 p-6 flex items-center justify-between">
+      <div>
+        <p class="text-sm font-medium text-gray-500">Today's Visits</p>
+        <p class="mt-2 text-3xl font-bold text-gray-900">{{ total_assigned }}</p>
+      </div>
+      <div class="w-12 h-12 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
+        <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+        </svg>
+      </div>
+    </div>
+
+    <!-- Card 2: Completed -->
+    <div class="bg-white rounded-2xl shadow-sm border border-gray-200 p-6 flex items-center justify-between">
+      <div>
+        <p class="text-sm font-medium text-gray-500">Completed</p>
+        <p class="mt-2 text-3xl font-bold text-emerald-600">{{ completed_count }}</p>
+      </div>
+      <div class="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+        <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+        </svg>
+      </div>
+    </div>
+  </section>
+
+  <!-- Main Workspace: Route List + Interactive Map -->
+  <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+    <!-- Route List -->
+    <section class="lg:col-span-5 bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden" aria-label="Assigned Route">
+      <div class="px-6 py-4 border-b border-gray-200 flex items-center justify-between">
+        <h2 class="text-base font-semibold text-gray-900">Route List</h2>
+        <span class="text-xs font-medium text-indigo-600 bg-indigo-50 px-2.5 py-1 rounded-lg">
+          {{ visits|length }} Stops
+        </span>
+      </div>
+
+      <div class="divide-y divide-gray-100 max-h-[540px] overflow-y-auto">
+        {% for visit in visits %}
+          <div class="p-5 hover:bg-gray-50/70 transition-colors">
+            <div class="flex items-start justify-between gap-3">
+              <div class="min-w-0">
+                <h3 class="text-sm font-semibold text-gray-900 truncate">
+                  {{ visit.outlet.name }}
+                </h3>
+                <div class="mt-1 flex items-center gap-2">
+                  {% if visit.status == 'completed' %}
+                    <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200 capitalize">
+                      {{ visit.status }}
+                    </span>
+                  {% else %}
+                    <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-amber-50 text-amber-700 border border-amber-200 capitalize">
+                      {{ visit.status }}
+                    </span>
+                  {% endif %}
+                </div>
+              </div>
+
+              {% if visit.status == 'completed' %}
+                <span class="flex-shrink-0 inline-flex items-center justify-center w-9 h-9 rounded-full bg-emerald-100 text-emerald-600" title="Visit Completed">
+                  <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                  </svg>
+                </span>
+              {% endif %}
+            </div>
+
+            {% if visit.status != 'completed' %}
+              <div class="mt-4 flex flex-wrap items-center gap-2.5">
+                <button
+                  type="button"
+                  onclick="checkIn({{ visit.id }})"
+                  class="flex-1 inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 text-white shadow-sm transition-colors cursor-pointer"
+                >
+                  <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+                  </svg>
+                  Check In (GPS)
+                </button>
+                <button
+                  type="button"
+                  onclick="demoCheckIn({{ visit.id }}, {{ visit.outlet.latitude }}, {{ visit.outlet.longitude }})"
+                  class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-gray-100 hover:bg-gray-200 active:bg-gray-300 text-gray-700 border border-gray-300 transition-colors cursor-pointer"
+                >
+                  Demo
+                </button>
+              </div>
+            {% endif %}
+          </div>
+        {% empty %}
+          <div class="p-10 text-center">
+            <p class="text-sm font-medium text-gray-900">No visits assigned for today</p>
+            <p class="mt-1 text-xs text-gray-500">Your scheduled outlets will appear here once assigned.</p>
+          </div>
+        {% endfor %}
+      </div>
+    </section>
+
+    <!-- Map Section -->
+    <section class="lg:col-span-7 bg-white rounded-2xl shadow-sm border border-gray-200 p-4 sm:p-5" aria-label="Route Map">
+      <div class="flex items-center justify-between mb-3">
+        <h2 class="text-base font-semibold text-gray-900">Outlet Map</h2>
+        <span class="text-xs text-gray-500">Esri World Street Map</span>
+      </div>
+      <div id="map" class="w-full h-[500px] rounded-xl border border-gray-200 z-0"></div>
+    </section>
+  </div>
+</div>
+
+<!-- Leaflet JS -->
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 
-<div class="flex justify-between items-center mb-6">
-    <h2 class="text-3xl font-bold text-gray-900">My Day</h2>
-    <span class="bg-green-100 text-green-800 text-sm font-semibold px-3 py-1 rounded-full">Agent View</span>
-</div>
-
-<div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-    <!-- Card 1 -->
-    <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-200">
-        <h3 class="text-lg font-semibold text-gray-700">Today's Visits</h3>
-        <p class="text-4xl font-bold text-indigo-600 mt-2">{{ total_assigned }}</p>
-        <p class="text-sm text-gray-500 mt-1">Assigned outlets</p>
-    </div>
-
-    <!-- Card 2 -->
-    <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-200">
-        <h3 class="text-lg font-semibold text-gray-700">Completed</h3>
-        <p class="text-4xl font-bold text-green-600 mt-2">{{ completed_count }}</p>
-        <p class="text-sm text-gray-500 mt-1">Checked in</p>
-    </div>
-</div>
-
-<!-- Hidden CSRF Token for JavaScript requests -->
-<div style="display: none;">{% csrf_token %}</div>
-
-<!-- REAL VISITS TABLE -->
-<div class="mt-8 bg-white p-6 rounded-xl shadow-sm border border-gray-200">
-    <h3 class="text-lg font-semibold text-gray-800 mb-4">Your Route Today</h3>
-    
-    {% if visits %}
-        <div class="space-y-4">
-            {% for visit in visits %}
-            <div class="flex flex-col md:flex-row md:justify-between items-start md:items-center p-4 border border-gray-100 rounded-lg bg-gray-50 hover:bg-gray-100 transition gap-4">
-                <div>
-                    <p class="font-bold text-gray-800">{{ visit.outlet.name }}</p>
-                    <p class="text-sm text-gray-500">Status: 
-                        <span class="font-semibold {% if visit.status == 'completed' %}text-green-600{% else %}text-indigo-600{% endif %}">
-                            {{ visit.status|title }}
-                        </span>
-                    </p>
-                </div>
-                
-                {% if visit.status != 'completed' %}
-                <div class="flex gap-2 w-full md:w-auto">
-                    <button onclick="checkIn({{ visit.id }})" class="flex-1 md:flex-none bg-indigo-600 text-white px-4 py-2 rounded-lg text-sm font-semibold shadow hover:bg-indigo-700 transition">
-                        Check In (GPS)
-                    </button>
-                    <button onclick="demoCheckIn({{ visit.id }}, {{ visit.outlet.latitude }}, {{ visit.outlet.longitude }})" class="flex-1 md:flex-none bg-gray-200 text-gray-800 px-4 py-2 rounded-lg text-sm font-semibold shadow hover:bg-gray-300 transition">
-                        Demo Check In
-                    </button>
-                </div>
-                {% else %}
-                <div class="text-green-600 font-semibold text-sm flex items-center gap-1">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
-                    Checked In
-                </div>
-                {% endif %}
-            </div>
-            {% endfor %}
-        </div>
-    {% else %}
-        <p class="text-gray-500">No visits assigned for today.</p>
-    {% endif %}
-</div>
-
-<!-- THE MAP -->
-<div class="mt-8 bg-white p-6 rounded-xl shadow-sm border border-gray-200">
-    <h3 class="text-lg font-semibold text-gray-800 mb-4">Your Map</h3>
-    <div id="map" class="w-full h-96 rounded-lg border border-gray-300"></div>
-</div>
-
 <script>
-    var map = L.map('map').setView([19.9975, 73.7898], 12);
+  // Ensure light mode on this page if dark class was left on <html>
+  document.documentElement.classList.remove('dark');
 
-    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
-        attribution: 'Tiles &copy; Esri'
-    }).addTo(map);
+  // 1. Initialize Leaflet map centered on Nashik
+  var map = L.map('map').setView([19.9975, 73.7898], 12);
 
-    var visits = [
-        {% for visit in visits %}
-        {
-            name: "{{ visit.outlet.name }}",
-            lat: {{ visit.outlet.latitude }},
-            lng: {{ visit.outlet.longitude }},
-            status: "{{ visit.status }}"
-        }{% if not forloop.last %},{% endif %}
-        {% endfor %}
-    ];
+  // 2. Add Esri World Street Map tiles
+  L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
+    attribution: 'Tiles &copy; Esri &mdash; Source: Esri, DeLorme, NAVTEQ, USGS, Intermap, iPC, NRCAN, Esri Japan, METI, Esri China (Hong Kong), Esri (Thailand), TomTom',
+    maxZoom: 19
+  }).addTo(map);
 
-    if (Array.isArray(visits)) {
-        visits.forEach(function(visit) {
-            L.marker([visit.lat, visit.lng]).addTo(map)
-                .bindPopup("<b>" + visit.name + "</b><br>Status: " + visit.status);
-        });
-    }
+  // 3. Plot Django visits on the map
+  const markerBounds = [];
+  {% for visit in visits %}
+    {% if visit.outlet.latitude and visit.outlet.longitude %}
+      (function () {
+        const lat = parseFloat("{{ visit.outlet.latitude }}");
+        const lng = parseFloat("{{ visit.outlet.longitude }}");
+        if (!isNaN(lat) && !isNaN(lng)) {
+          const marker = L.marker([lat, lng]).addTo(map);
+          marker.bindPopup(
+            `<div class="text-sm">
+              <p class="font-semibold text-gray-900">{{ visit.outlet.name|escapejs }}</p>
+              <p class="text-xs text-gray-600 capitalize mt-0.5">Status: {{ visit.status|escapejs }}</p>
+            </div>`
+          );
+          markerBounds.push([lat, lng]);
+        }
+      })();
+    {% endif %}
+  {% endfor %}
 
-    function checkIn(visitId) {
-        if (!navigator.geolocation) return alert("Geolocation is not supported by your browser");
-        
-        navigator.geolocation.getCurrentPosition(
-            (pos) => sendCheckIn(visitId, pos.coords.latitude, pos.coords.longitude, pos.coords.accuracy),
-            (err) => alert("GPS Error: " + err.message),
-            { enableHighAccuracy: true, timeout: 5000, maximumAge: 0 }
-        );
-    }
+  if (markerBounds.length > 0) {
+    map.fitBounds(markerBounds, { padding: [40, 40], maxZoom: 15 });
+  }
 
-    function demoCheckIn(visitId, lat, lng) {
-        sendCheckIn(visitId, lat, lng, 10);
-    }
+  // Shared helper to POST check-in payload to Django
+  async function submitCheckIn(visitId, latitude, longitude, accuracy) {
+    const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value;
 
-    function sendCheckIn(visitId, lat, lng, accuracy) {
-        const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value;
-        
-        fetch(`/check-in/${visitId}/`, {
-            method: 'POST',
-            headers: {
-                'X-CSRFToken': csrfToken,
-                'Content-Type': 'application/x-www-form-urlencoded'
-            },
-            body: `latitude=${lat}&longitude=${lng}&accuracy=${accuracy}`
+    try {
+      const response = await fetch(`/check-in/${visitId}/`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-CSRFToken': csrfToken
+        },
+        body: JSON.stringify({
+          latitude: latitude,
+          longitude: longitude,
+          accuracy: accuracy
         })
-        .then(async response => {
-            if (response.redirected) {
-                alert("Your session expired. Redirecting to login...");
-                window.location.href = response.url;
-                return;
-            }
-            
-            const contentType = response.headers.get("content-type");
-            if (!contentType || !contentType.includes("application/json")) {
-                const text = await response.text();
-                const match = text.match(/<title>(.*?)<\/title>/);
-                const title = match ? match[1] : "Unknown Error";
-                throw new Error(`Server returned HTML: ${title} (Status: ${response.status})`);
-            }
-            return response.json();
-        })
-        .then(data => {
-            if (!data) return;
-            alert(data.message);
-            if (data.status === 'accepted') {
-                window.location.reload();
-            }
-        })
-        .catch(err => alert("Check-In Failed: " + err.message));
+      });
+
+      const data = await response.json();
+      const message = data.message || data.detail || (response.ok ? 'Check-in accepted.' : 'Check-in rejected.');
+      alert(message);
+
+      const isAccepted =
+        data.accepted === true ||
+        data.status === 'accepted' ||
+        data.status === 'completed' ||
+        data.status === 'success' ||
+        (response.ok && data.accepted !== false);
+
+      if (isAccepted) {
+        window.location.reload();
+      }
+    } catch (error) {
+      console.error('Check-in error:', error);
+      alert('Network error while submitting check-in. Please try again.');
     }
+  }
+
+  // 4. Real GPS Check-In
+  function checkIn(visitId) {
+    if (!navigator.geolocation) {
+      alert('Geolocation is not supported by your browser.');
+      return;
+    }
+
+    navigator.geolocation.getCurrentPosition(
+      function (position) {
+        const { latitude, longitude, accuracy } = position.coords;
+        submitCheckIn(visitId, latitude, longitude, accuracy);
+      },
+      function (error) {
+        alert(`Unable to retrieve GPS location: ${error.message}`);
+      },
+      {
+        enableHighAccuracy: true,
+        timeout: 10000,
+        maximumAge: 0
+      }
+    );
+  }
+
+  // 5. Demo Check-In using outlet coordinates
+  function demoCheckIn(visitId, lat, lng) {
+    submitCheckIn(visitId, lat, lng, 12.0);
+  }
 </script>
 {% endblock %}
