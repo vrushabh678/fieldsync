@@ -848,7 +848,7 @@
       // 2. Call the REAL FastAPI backend on Render
       renderCursorRow('querying FastAPI AI backend (may take 50s to wake up)...');
       try {
-          const response = await fetch('https://fieldsync-ai-nav1.onrender.com/api/analyze-checkin', {
+          const response = await fetch('https://fieldsync-ai-nayl.onrender.com/api/analyze-checkin', {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({ scenario_type: scenarioKey })
