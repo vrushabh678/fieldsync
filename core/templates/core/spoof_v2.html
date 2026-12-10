@@ -804,7 +804,7 @@
         .join('');
     }
 
-    function runSimulation(scenarioKey) {
+        async function runSimulation(scenarioKey) {
       const scenario = SCENARIOS[scenarioKey];
       if (!scenario) return;
 
@@ -836,29 +836,55 @@
         traceTimer.textContent = `${sec}s`;
       }, 50);
 
+      // 1. Animate terminal steps
       let cumulativeDelay = 320;
-      scenario.steps.forEach((step, idx) => {
-        const isLast = idx === scenario.steps.length - 1;
-        const timerId = setTimeout(() => {
+      for (let i = 0; i < scenario.steps.length; i++) {
+          const step = scenario.steps[i];
+          await new Promise(resolve => setTimeout(resolve, 460));
           appendTraceLine(step.tag, step.color, step.text);
-          if (!isLast) {
-            renderCursorRow('thinking...');
-          } else {
-            if (elapsedInterval) {
-              clearInterval(elapsedInterval);
-              elapsedInterval = null;
-            }
-            const finalSec = ((performance.now() - startTimeMs) / 1000).toFixed(2);
-            traceTimer.textContent = `${finalSec}s`;
-            setTerminalStatus(scenario.aiSystem.isFraud ? 'fraud' : 'clean');
-            renderFinalAiCard(scenario);
-            renderCursorRow('ready for next simulation');
-          }
-        }, cumulativeDelay);
+          renderCursorRow('thinking...');
+      }
 
-        activeTimers.push(timerId);
-        cumulativeDelay += 460;
-      });
+      // 2. Call the REAL FastAPI backend on Render
+      renderCursorRow('querying FastAPI AI backend (may take 50s to wake up)...');
+      try {
+          const response = await fetch('https://fieldsync-ai-nav1.onrender.com/api/analyze-checkin', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ scenario_type: scenarioKey })
+          });
+          
+          const data = await response.json();
+          const latency = ((performance.now() - startTimeMs) / 1000).toFixed(2);
+          
+          traceTimer.textContent = `${latency}s`;
+          appendTraceLine('VERDICT', 'text-rose-400', `AI returned: ${data.verdict}`);
+
+          // 3. Update UI with real data
+          const isFraud = data.verdict.includes('Fraud');
+          setTerminalStatus(isFraud ? 'fraud' : 'clean');
+          
+          // Override the fake scenario data with the real API data
+          scenario.aiSystem.verdict = data.verdict;
+          scenario.aiSystem.riskScore = isFraud ? 95 : 5;
+          scenario.aiSystem.confidence = data.confidence + '% conf.';
+          scenario.aiSystem.reason = data.reason;
+          scenario.aiSystem.isFraud = isFraud;
+          
+          renderFinalAiCard(scenario);
+          renderCursorRow('ready for next simulation');
+
+      } catch (error) {
+          console.error(error);
+          alert("Error connecting to FastAPI backend. It may be waking up, please wait 1 minute and try again.");
+          renderCursorRow('connection failed');
+          setTerminalStatus('idle');
+      } finally {
+          if (elapsedInterval) {
+            clearInterval(elapsedInterval);
+            elapsedInterval = null;
+          }
+      }
     }
 
     function resetDashboard() {
