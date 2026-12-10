@@ -3,8 +3,16 @@ from django.urls import path, include
 from rest_framework.routers import DefaultRouter
 from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
 from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
-from core.views import OutletViewSet, VisitViewSet, login_view, logout_view, dashboard, ui_check_in
-from core.views import OutletViewSet, VisitViewSet, login_view, logout_view, dashboard, ui_check_in, spoof_lab
+from core.views import (
+    OutletViewSet, 
+    VisitViewSet, 
+    login_view, 
+    logout_view, 
+    dashboard, 
+    ui_check_in, 
+    spoof_lab, 
+    manager_dashboard
+)
 
 # Create a router for our API endpoints
 router = DefaultRouter()
@@ -14,12 +22,13 @@ router.register(r'visits', VisitViewSet)
 urlpatterns = [
     path('admin/', admin.site.urls),
     
-    # Frontend UI Routes (Phase 5)
+    # Frontend UI Routes
     path('login/', login_view, name='login'),
     path('logout/', logout_view, name='logout'),
-    path('', dashboard, name='dashboard'),  # Root URL goes to dashboard
+    path('', dashboard, name='dashboard'),
     path('spoof-lab/', spoof_lab, name='spoof_lab'),
-    path('check-in/<int:visit_id>/', ui_check_in, name='ui_check_in'), # <-- NEW ROUTE
+    path('manager/', manager_dashboard, name='manager_dashboard'),
+    path('check-in/<int:visit_id>/', ui_check_in, name='ui_check_in'),
     
     # API Endpoints
     path('api/', include(router.urls)),

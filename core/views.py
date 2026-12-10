@@ -5,7 +5,7 @@ from rest_framework.response import Response
 from drf_spectacular.utils import extend_schema, OpenApiTypes
 
 from django.shortcuts import render, redirect, get_object_or_404
-from django.contrib.auth import authenticate, login, logout
+from django.contrib.auth import authenticate, login, logout, get_user_model
 from django.contrib.auth.decorators import login_required
 from django.utils import timezone
 from django.http import JsonResponse
@@ -14,6 +14,8 @@ from django.views.decorators.http import require_POST
 from .models import Outlet, Visit
 from .serializers import OutletSerializer, VisitSerializer
 from .services import process_checkin, plan_route
+
+User = get_user_model()
 
 # ==========================================
 # API VIEWS
@@ -77,6 +79,9 @@ def login_view(request):
         user = authenticate(request, username=username, password=password)
         if user is not None:
             login(request, user)
+            # Auto-redirect based on role
+            if user.role == 'manager':
+                return redirect('manager_dashboard')
             next_url = request.GET.get('next', 'dashboard') 
             return redirect(next_url)
     return render(request, 'core/login.html')
@@ -85,8 +90,13 @@ def logout_view(request):
     logout(request)
     return redirect('login')
 
+# --- AGENT DASHBOARD ---
 @login_required(login_url='login')
 def dashboard(request):
+    # If a manager accidentally lands here, send them to their dashboard
+    if request.user.role == 'manager':
+        return redirect('manager_dashboard')
+        
     today = timezone.localdate()
     assigned_visits = Visit.objects.filter(agent=request.user, planned_date=today)
     total_assigned = assigned_visits.count()
@@ -103,6 +113,38 @@ def dashboard(request):
         'map_data': map_data
     }
     return render(request, 'core/dashboard.html', context)
+
+# --- MANAGER DASHBOARD ---
+@login_required(login_url='login')
+def manager_dashboard(request):
+    # Security check: Only managers can see this page
+    if request.user.role != 'manager':
+        return redirect('dashboard')
+
+    agents = User.objects.filter(role='field_agent')
+    outlets = Outlet.objects.filter(active=True)
+    visits = Visit.objects.all().order_by('-planned_date')
+
+    if request.method == 'POST':
+        agent_id = request.POST.get('agent')
+        outlet_id = request.POST.get('outlet')
+        planned_date = request.POST.get('planned_date')
+
+        if agent_id and outlet_id and planned_date:
+            Visit.objects.create(
+                agent_id=agent_id,
+                outlet_id=outlet_id,
+                planned_date=planned_date,
+                status='planned'
+            )
+            return redirect('manager_dashboard')
+
+    context = {
+        'agents': agents,
+        'outlets': outlets,
+        'visits': visits,
+    }
+    return render(request, 'core/manager_dashboard.html', context)
 
 @login_required(login_url='login')
 @require_POST
@@ -130,4 +172,4 @@ def ui_check_in(request, visit_id):
 
 @login_required(login_url='login')
 def spoof_lab(request):
-    return render(request, 'core/spoof_v2.html') # <-- CHANGED FILENAME HERE
+    return render(request, 'core/spoof_v2.html')

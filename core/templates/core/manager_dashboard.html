@@ -1,0 +1,188 @@
+{% extends 'core/base.html' %}
+{% block body_class %}bg-gray-50 text-gray-900{% endblock %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto space-y-6">
+  <!-- Header -->
+  <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-6 border-b border-gray-200">
+    <div>
+      <div class="flex items-center gap-3">
+        <h1 class="text-3xl font-bold tracking-tight text-gray-900">Manager Dashboard</h1>
+        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-600 border border-indigo-200">
+          <span class="w-1.5 h-1.5 rounded-full bg-indigo-600"></span>
+          Manager View
+        </span>
+      </div>
+      <p class="mt-1 text-sm text-gray-500">Assign visits to field agents.</p>
+    </div>
+
+    <div class="text-xs font-medium text-gray-500 bg-white border border-gray-200 rounded-xl px-4 py-2.5 shadow-sm self-start sm:self-center">
+      Total Assignments: <span class="font-semibold text-gray-900">{{ visits|length }}</span>
+    </div>
+  </header>
+
+  {% if messages %}
+    <div class="space-y-2">
+      {% for message in messages %}
+        <div class="px-4 py-3 rounded-xl text-sm font-medium border {% if message.tags == 'error' %}bg-rose-50 text-rose-700 border-rose-200{% else %}bg-emerald-50 text-emerald-700 border-emerald-200{% endif %}">
+          {{ message }}
+        </div>
+      {% endfor %}
+    </div>
+  {% endif %}
+
+  <!-- Form Section: Assign Visit -->
+  <section class="bg-white rounded-xl shadow-sm border border-gray-200 p-6" aria-label="Assign Visit">
+    <div class="mb-5">
+      <h2 class="text-base font-semibold text-gray-900">Assign New Visit</h2>
+      <p class="mt-0.5 text-xs text-gray-500">Select a field agent, target outlet, and visit date to schedule a stop.</p>
+    </div>
+
+    <form method="POST" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-end">
+      {% csrf_token %}
+
+      <!-- Dropdown 1: Select Agent -->
+      <div>
+        <label for="agent" class="block text-xs font-semibold uppercase tracking-wider text-gray-500 mb-1.5">
+          Select Agent
+        </label>
+        <select
+          id="agent"
+          name="agent"
+          required
+          class="w-full rounded-xl border border-gray-300 bg-white px-3.5 py-2.5 text-sm text-gray-900 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+        >
+          <option value="" disabled selected>Choose an agent...</option>
+          {% for agent in agents %}
+            <option value="{{ agent.id }}">{{ agent.username }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <!-- Dropdown 2: Select Outlet -->
+      <div>
+        <label for="outlet" class="block text-xs font-semibold uppercase tracking-wider text-gray-500 mb-1.5">
+          Select Outlet
+        </label>
+        <select
+          id="outlet"
+          name="outlet"
+          required
+          class="w-full rounded-xl border border-gray-300 bg-white px-3.5 py-2.5 text-sm text-gray-900 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+        >
+          <option value="" disabled selected>Choose an outlet...</option>
+          {% for outlet in outlets %}
+            <option value="{{ outlet.id }}">{{ outlet.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <!-- Date Picker -->
+      <div>
+        <label for="planned_date" class="block text-xs font-semibold uppercase tracking-wider text-gray-500 mb-1.5">
+          Planned Date
+        </label>
+        <input
+          id="planned_date"
+          name="planned_date"
+          type="date"
+          required
+          class="w-full rounded-xl border border-gray-300 bg-white px-3.5 py-2.5 text-sm text-gray-900 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+        />
+      </div>
+
+      <!-- Submit Button -->
+      <div>
+        <button
+          type="submit"
+          class="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors cursor-pointer"
+        >
+          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+          </svg>
+          Assign Visit
+        </button>
+      </div>
+    </form>
+  </section>
+
+  <!-- Table Section: Current Assignments -->
+  <section class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden" aria-label="Current Assignments">
+    <div class="px-6 py-4 border-b border-gray-200 flex items-center justify-between">
+      <div>
+        <h2 class="text-base font-semibold text-gray-900">Current Assignments</h2>
+        <p class="mt-0.5 text-xs text-gray-500">Live overview of scheduled and completed field visits.</p>
+      </div>
+      <span class="text-xs font-medium text-indigo-600 bg-indigo-50 px-2.5 py-1 rounded-lg">
+        {{ visits|length }} Visits
+      </span>
+    </div>
+
+    <div class="overflow-x-auto">
+      <table class="min-w-full divide-y divide-gray-200">
+        <thead class="bg-gray-50">
+          <tr>
+            <th scope="col" class="px-6 py-3.5 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">
+              Date
+            </th>
+            <th scope="col" class="px-6 py-3.5 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">
+              Agent
+            </th>
+            <th scope="col" class="px-6 py-3.5 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">
+              Outlet
+            </th>
+            <th scope="col" class="px-6 py-3.5 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">
+              Status
+            </th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-gray-100 bg-white">
+          {% for visit in visits %}
+            <tr class="hover:bg-gray-50/70 transition-colors">
+              <td class="whitespace-nowrap px-6 py-4 text-sm font-medium text-gray-900">
+                {{ visit.planned_date }}
+              </td>
+              <td class="whitespace-nowrap px-6 py-4 text-sm text-gray-700">
+                <div class="flex items-center gap-2.5">
+                  <span class="inline-flex h-7 w-7 items-center justify-center rounded-full bg-indigo-50 text-xs font-semibold text-indigo-600 uppercase">
+                    {{ visit.agent.username|slice:":1" }}
+                  </span>
+                  <span class="font-medium text-gray-900">{{ visit.agent.username }}</span>
+                </div>
+              </td>
+              <td class="whitespace-nowrap px-6 py-4 text-sm text-gray-700">
+                {{ visit.outlet.name }}
+              </td>
+              <td class="whitespace-nowrap px-6 py-4 text-sm">
+                {% if visit.status == 'completed' %}
+                  <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 capitalize">
+                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                    {{ visit.status }}
+                  </span>
+                {% elif visit.status == 'flagged' or visit.status == 'rejected' or visit.status == 'fraud' %}
+                  <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200 capitalize">
+                    <span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>
+                    {{ visit.status }}
+                  </span>
+                {% else %}
+                  <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200 capitalize">
+                    <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
+                    {{ visit.status }}
+                  </span>
+                {% endif %}
+              </td>
+            </tr>
+          {% empty %}
+            <tr>
+              <td colspan="4" class="px-6 py-12 text-center">
+                <p class="text-sm font-medium text-gray-900">No visits assigned yet</p>
+                <p class="mt-1 text-xs text-gray-500">Use the form above to schedule the first field visit.</p>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+{% endblock %}
