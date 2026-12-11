@@ -21,15 +21,35 @@
     </div>
   </header>
 
-  {% if messages %}
-    <div class="space-y-2">
-      {% for message in messages %}
-        <div class="px-4 py-3 rounded-xl text-sm font-medium border {% if message.tags == 'error' %}bg-rose-50 text-rose-700 border-rose-200{% else %}bg-emerald-50 text-emerald-700 border-emerald-200{% endif %}">
-          {{ message }}
-        </div>
-      {% endfor %}
+  <!-- Create New Agent Section -->
+  <section class="bg-white rounded-xl shadow-sm border border-gray-200 p-6" aria-label="Create Agent">
+    <div class="mb-5">
+      <h2 class="text-base font-semibold text-gray-900">Add New Field Agent</h2>
+      <p class="mt-0.5 text-xs text-gray-500">Create a login for a new sales representative.</p>
     </div>
-  {% endif %}
+
+    <form method="POST" class="grid grid-cols-1 sm:grid-cols-3 gap-4 items-end">
+      {% csrf_token %}
+      <input type="hidden" name="form_type" value="create_agent">
+      
+      <div>
+        <label class="block text-xs font-semibold uppercase tracking-wider text-gray-500 mb-1.5">Username</label>
+        <input type="text" name="username" required placeholder="e.g. agent2" class="w-full rounded-xl border border-gray-300 bg-white px-3.5 py-2.5 text-sm text-gray-900 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20" />
+      </div>
+
+      <div>
+        <label class="block text-xs font-semibold uppercase tracking-wider text-gray-500 mb-1.5">Password</label>
+        <input type="password" name="password" required placeholder="••••••••" class="w-full rounded-xl border border-gray-300 bg-white px-3.5 py-2.5 text-sm text-gray-900 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20" />
+      </div>
+
+      <div>
+        <button type="submit" class="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors cursor-pointer">
+          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z" /></svg>
+          Create Agent
+        </button>
+      </div>
+    </form>
+  </section>
 
   <!-- Form Section: Assign Visit -->
   <section class="bg-white rounded-xl shadow-sm border border-gray-200 p-6" aria-label="Assign Visit">
@@ -40,6 +60,7 @@
 
     <form method="POST" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-end">
       {% csrf_token %}
+      <input type="hidden" name="form_type" value="assign_visit">
 
       <!-- Dropdown 1: Select Agent -->
       <div>
@@ -122,18 +143,10 @@
       <table class="min-w-full divide-y divide-gray-200">
         <thead class="bg-gray-50">
           <tr>
-            <th scope="col" class="px-6 py-3.5 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">
-              Date
-            </th>
-            <th scope="col" class="px-6 py-3.5 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">
-              Agent
-            </th>
-            <th scope="col" class="px-6 py-3.5 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">
-              Outlet
-            </th>
-            <th scope="col" class="px-6 py-3.5 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">
-              Status
-            </th>
+            <th scope="col" class="px-6 py-3.5 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Date</th>
+            <th scope="col" class="px-6 py-3.5 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Agent</th>
+            <th scope="col" class="px-6 py-3.5 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Outlet</th>
+            <th scope="col" class="px-6 py-3.5 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Status</th>
           </tr>
         </thead>
         <tbody class="divide-y divide-gray-100 bg-white">

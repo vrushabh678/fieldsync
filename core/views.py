@@ -1,3 +1,5 @@
+from django.contrib import messages
+from django.db import IntegrityError
 from rest_framework import viewsets
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.decorators import action
@@ -114,10 +116,8 @@ def dashboard(request):
     }
     return render(request, 'core/dashboard.html', context)
 
-# --- MANAGER DASHBOARD ---
 @login_required(login_url='login')
 def manager_dashboard(request):
-    # Security check: Only managers can see this page
     if request.user.role != 'manager':
         return redirect('dashboard')
 
@@ -126,18 +126,46 @@ def manager_dashboard(request):
     visits = Visit.objects.all().order_by('-planned_date')
 
     if request.method == 'POST':
-        agent_id = request.POST.get('agent')
-        outlet_id = request.POST.get('outlet')
-        planned_date = request.POST.get('planned_date')
+        form_type = request.POST.get('form_type')
 
-        if agent_id and outlet_id and planned_date:
-            Visit.objects.create(
-                agent_id=agent_id,
-                outlet_id=outlet_id,
-                planned_date=planned_date,
-                status='planned'
-            )
-            return redirect('manager_dashboard')
+        # --- FORM 1: CREATE AGENT ---
+        if form_type == 'create_agent':
+            username = request.POST.get('username')
+            password = request.POST.get('password')
+            
+            # Check if the username already exists
+            if User.objects.filter(username=username).exists():
+                messages.error(request, f"Agent '{username}' already exists. Please choose a different username.")
+            else:
+                User.objects.create_user(username=username, password=password, role='field_agent')
+                messages.success(request, f"Agent '{username}' created successfully!")
+                return redirect('manager_dashboard')
+
+        # --- FORM 2: ASSIGN VISIT ---
+        elif form_type == 'assign_visit':
+            agent_id = request.POST.get('agent')
+            outlet_id = request.POST.get('outlet')
+            planned_date = request.POST.get('planned_date')
+
+            if agent_id and outlet_id and planned_date:
+                try:
+                    # Try to create the visit
+                    Visit.objects.create(
+                        agent_id=agent_id,
+                        outlet_id=outlet_id,
+                        planned_date=planned_date,
+                        status='planned'
+                    )
+                    
+                    # Get names for the success message
+                    agent_name = User.objects.get(id=agent_id).username
+                    outlet_name = Outlet.objects.get(id=outlet_id).name
+                    messages.success(request, f"Visit successfully assigned to {agent_name} at {outlet_name} on {planned_date}.")
+                    return redirect('manager_dashboard')
+                    
+                except IntegrityError:
+                    # This triggers if the exact same visit is assigned twice
+                    messages.error(request, "This visit is already assigned to this agent on this date.")
 
     context = {
         'agents': agents,
