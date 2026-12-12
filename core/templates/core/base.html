@@ -15,11 +15,14 @@
         <div class="flex space-x-4 items-center">
             <span class="text-sm font-medium">Hello, {{ user.username|default:"Guest" }}</span>
             {% if user.is_authenticated %}
+                <a href="{% url 'spoof_lab' %}" class="text-sm bg-emerald-500 text-white px-3 py-1.5 rounded hover:bg-emerald-600 transition font-medium shadow-sm flex items-center gap-1">
+                    🤖 AI Spoof Lab
+                </a>
                 <a href="{% url 'logout' %}" class="text-sm bg-indigo-700 px-3 py-1 rounded hover:bg-indigo-800 transition">Logout</a>
             {% endif %}
         </div>
     </nav>
-    {% endblock %}
+{% endblock %}
 
     <!-- Main Content Area -->
     <main class="flex-grow {% block main_class %}container mx-auto p-6{% endblock %}">
