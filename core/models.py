@@ -40,9 +40,6 @@ class Depot(models.Model):
         return self.name
 
 # 4. VISIT MODEL
-# Replaces v1's static BEAT_PLAN. A permanent assignment can't be 
-# counted "daily", so we use a dated Visit. Unique constraint prevents 
-# assigning the same rep to the same outlet on the same day twice.
 class Visit(models.Model):
     STATUS_CHOICES = (
         ('planned', 'Planned'),
@@ -54,10 +51,26 @@ class Visit(models.Model):
     outlet = models.ForeignKey(Outlet, on_delete=models.CASCADE, related_name='visits')
     planned_date = models.DateField()
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='planned')
+    review_status = models.CharField(max_length=20, default="none")
+    fraud_risk = models.PositiveSmallIntegerField(null=True, blank=True)
+    fraud_reason = models.TextField(blank=True, default="")
+    reviewed_by = models.CharField(max_length=100, blank=True, default="")
+    reviewed_at = models.DateTimeField(null=True, blank=True)
+    
+    # --- NEW AUTOMATION FIELDS ---
+    review_status = models.CharField(
+        max_length=20,
+        choices=[("none", "None"), ("pending_review", "Pending Review"), ("approved", "Approved"), ("rejected", "Rejected")],
+        default="none",
+    )
+    fraud_risk = models.PositiveSmallIntegerField(null=True, blank=True)
+    fraud_reason = models.TextField(blank=True, default="")
+    reviewed_by = models.CharField(max_length=100, blank=True, default="")
+    reviewed_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         unique_together = ('agent', 'outlet', 'planned_date')
-        indexes = [models.Index(fields=['planned_date', 'agent'])] # Fixes v1 bug #5 (no indexes)
+        indexes = [models.Index(fields=['planned_date', 'agent'])]
 
     def __str__(self):
         return f"{self.agent.username} -> {self.outlet.name} on {self.planned_date}"

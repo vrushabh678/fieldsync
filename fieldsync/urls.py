@@ -1,3 +1,4 @@
+from core import automation_views
 from django.contrib import admin
 from django.urls import path, include
 from rest_framework.routers import DefaultRouter
@@ -29,6 +30,9 @@ urlpatterns = [
     path('spoof-lab/', spoof_lab, name='spoof_lab'),
     path('manager/', manager_dashboard, name='manager_dashboard'),
     path('check-in/<int:visit_id>/', ui_check_in, name='ui_check_in'),
+    path("api/manager/daily-report/", automation_views.daily_report, name="api_daily_report"),
+    path("api/internal/visits/<int:pk>/flag/", automation_views.flag_visit, name="api_flag_visit"),
+    path("api/internal/visits/<int:pk>/decision/", automation_views.decide_visit, name="api_decide_visit"),
     
     # API Endpoints
     path('api/', include(router.urls)),

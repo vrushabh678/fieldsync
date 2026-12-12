@@ -12,7 +12,7 @@ DEBUG = os.environ.get("DEBUG", "False") == "True"
 
 # For production, this should be your Render URL. For now, * is fine.
 ALLOWED_HOSTS = ["*"]
-
+SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https') # <-- ADD THIS LINE
 INSTALLED_APPS = [
     "django.contrib.admin",
     "django.contrib.auth",
@@ -21,7 +21,7 @@ INSTALLED_APPS = [
     "django.contrib.messages",
     "django.contrib.staticfiles",
     
-    # Third-party apps (Phase 2)
+    # Third-party apps
     "rest_framework",
     "rest_framework_simplejwt",
     "drf_spectacular",
@@ -65,10 +65,10 @@ TEMPLATES = [
 
 WSGI_APPLICATION = "fieldsync.wsgi.application"
 
-# --- DATABASE CONFIGURATION (Hardcoded Neon URL to fix Render Deploy) ---
+# --- DATABASE CONFIGURATION ---
 DATABASES = {
-    "default": dj_database_url.parse(
-        "postgresql://neondb_owner:npg_9dCiNEb2JTrx@ep-winter-tooth-bddoewqw-pooler.c-8.us-east-2.aws.neon.tech/neondb?sslmode=require&channel_binding=require",
+    "default": dj_database_url.config(
+        default=os.environ.get("DATABASE_URL", "postgres://fieldsync:fieldsync@db:5432/fieldsync"),
         conn_max_age=600
     )
 }
@@ -117,8 +117,10 @@ SPECTACULAR_SETTINGS = {
     'SWAGGER_UI_DIST': 'SIDECAR',
     'SWAGGER_UI_FAVICON_HREF': 'SIDECAR',
 }
-# Deployment fix - forcing git to see changes
 
-# Deploy trigger
+# --- CSRF TRUSTED ORIGINS (Crucial for live login/check-in) ---
+CSRF_TRUSTED_ORIGINS = ["https://fieldsync-80bg.onrender.com"]
 
-# Deploy trigger
+# --- AI AUTOMATION (n8n & Telegram Bot) ---
+AUTOMATION_SERVICE_KEY = os.environ.get("AUTOMATION_SERVICE_KEY", "supersecretkey123")
+FRAUD_RISK_THRESHOLD = int(os.environ.get("FRAUD_RISK_THRESHOLD", "90"))

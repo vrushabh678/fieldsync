@@ -110,9 +110,21 @@
         <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
           Select GPS Check-In Scenario
         </h2>
-        <span id="scenario-meta" class="text-xs font-mono text-slate-500 dark:text-slate-400">
-          4 test vectors loaded
-        </span>
+        <div class="flex items-center gap-3">
+          <label for="spoof-visit-id" class="text-xs font-mono text-slate-400">
+            Target Visit ID:
+          </label>
+          <input
+            id="spoof-visit-id"
+            type="number"
+            min="1"
+            value="4"
+            class="w-20 px-2.5 py-1 rounded-lg text-xs font-mono bg-slate-900 border border-slate-700 text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+          />
+          <span id="scenario-meta" class="text-xs font-mono text-slate-500 dark:text-slate-400">
+            4 test vectors loaded
+          </span>
+        </div>
       </div>
 
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
@@ -848,10 +860,16 @@
       // 2. Call the REAL FastAPI backend on Render
       renderCursorRow('querying FastAPI AI backend (may take 50s to wake up)...');
       try {
-          const response = await fetch('https://fieldsync-ai-nayl.onrender.com/api/analyze-checkin', {
+          const visitIdInput = document.getElementById('spoof-visit-id');
+          const targetVisitId = visitIdInput ? parseInt(visitIdInput.value, 10) || 2 : 2;
+          const aiApiUrl = (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
+              ? 'http://127.0.0.1:8001/api/analyze-checkin'
+              : 'https://fieldsync-ai-nayl.onrender.com/api/analyze-checkin';
+
+          const response = await fetch(aiApiUrl, {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ scenario_type: scenarioKey })
+              body: JSON.stringify({ scenario_type: scenarioKey, visit_id: targetVisitId })
           });
           
           const data = await response.json();
