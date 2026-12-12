@@ -74,6 +74,8 @@ class VisitViewSet(viewsets.ModelViewSet):
 # FRONTEND UI VIEWS
 # ==========================================
 
+from django.contrib import messages # Add this to your imports at the top
+
 def login_view(request):
     if request.method == 'POST':
         username = request.POST['username']
@@ -86,6 +88,10 @@ def login_view(request):
                 return redirect('manager_dashboard')
             next_url = request.GET.get('next', 'dashboard') 
             return redirect(next_url)
+        else:
+            # THIS ADDS THE ERROR MESSAGE
+            messages.error(request, "Invalid username or password. Please try again.")
+            
     return render(request, 'core/login.html')
 
 def logout_view(request):
