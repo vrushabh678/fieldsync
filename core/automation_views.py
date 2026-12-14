@@ -92,12 +92,23 @@ def _is_flagged(v) -> bool:
 
 def _day_stats(day: date, manager_id) -> dict:
     visits = list(
-        for_manager(Visit.objects.filter(**{PLANNED_FOR: day}), manager_id).select_related("agent", "outlet")
+        for_manager(Visit.objects.filter(**{PLANNED_FOR: day}), manager_id)
+        .select_related("agent", "outlet")
     )
     by_agent: dict[str, dict] = {}
-    totals = {"planned": 0, "completed": 0, "rejected": 0, "awaiting_review": 0, "missed": 0, "flagged": 0}
+    totals = {
+        "planned": 0,
+        "completed": 0,
+        "rejected": 0,
+        "awaiting_review": 0,
+        "missed": 0,
+        "flagged": 0,
+    }
     for v in visits:
-        row = by_agent.setdefault(agent_name(v), {"agent": agent_name(v), "planned": 0, "completed": 0, "flagged": 0})
+        name = agent_name(v)
+        row = by_agent.setdefault(
+            name, {"agent": name, "planned": 0, "completed": 0, "flagged": 0}
+        )
         row["planned"] += 1
         totals["planned"] += 1
         if v.review_status == REVIEW_PENDING:
@@ -112,7 +123,11 @@ def _day_stats(day: date, manager_id) -> dict:
         if _is_flagged(v):
             totals["flagged"] += 1
             row["flagged"] += 1
-    rate = round(100 * totals["completed"] / totals["planned"], 1) if totals["planned"] else None
+    rate = (
+        round(100 * totals["completed"] / totals["planned"], 1)
+        if totals["planned"]
+        else None
+    )
     return {
         "date": day.isoformat(),
         **totals,
@@ -151,7 +166,9 @@ def daily_report(request):
         for v in flagged
     ]
     plan.pop("visits")
-    pending_total = for_manager(Visit.objects.filter(review_status=REVIEW_PENDING), manager_id).count()
+    pending_total = for_manager(
+        Visit.objects.filter(review_status=REVIEW_PENDING), manager_id
+    ).count()
 
     return JsonResponse(
         {
@@ -197,30 +214,39 @@ def flag_visit(request, pk):
 def decide_visit(request, pk):
     try:
         body = _json_body(request)
-        decision = body["decision"]
-        target = DECISIONS[decision]
-    except (ValueError, KeyError, TypeError):
-        return JsonResponse({"error": "invalid_body", "detail": "decision must be 'approve' or 'reject'"}, status=400)
-    reviewer = str(body.get("reviewer", "unknown"))[:100]
+        decision = body.get("decision")
+        reviewer = str(body.get("reviewer", "unknown"))[:100]
+    except ValueError as exc:
+        return JsonResponse({"error": "invalid_body", "detail": str(exc)}, status=400)
+
+    if decision not in DECISIONS:
+        return JsonResponse(
+            {"error": "decision must be 'approve' or 'reject'"}, status=400
+        )
+
+    new_review_status = DECISIONS[decision]
+    new_visit_status = STATUS_COMPLETED if decision == "approve" else STATUS_REJECTED
 
     with transaction.atomic():
-        visit = Visit.objects.select_for_update().filter(pk=pk).first()
+        moved = Visit.objects.filter(
+            pk=pk, review_status=REVIEW_PENDING
+        ).update(
+            review_status=new_review_status,
+            status=new_visit_status,
+            reviewed_by=reviewer,
+            reviewed_at=timezone.now(),
+        )
+
+    if moved == 0:
+        visit = Visit.objects.filter(pk=pk).first()
         if visit is None:
             return JsonResponse({"error": "visit_not_found"}, status=404)
+        return JsonResponse(
+            {
+                "error": "already_decided",
+                "visit": {"review_status": visit.review_status},
+            },
+            status=409,
+        )
 
-        if visit.review_status == REVIEW_NONE:
-            return JsonResponse({"error": "not_pending_review", "visit": _visit_json(visit)}, status=409)
-
-        if visit.review_status in (REVIEW_APPROVED, REVIEW_REJECTED):
-            same = visit.review_status == target
-            payload = {"ok": same, "already_decided": True, "visit": _visit_json(visit)}
-            if not same:
-                payload["error"] = "already_decided_differently"
-            return JsonResponse(payload, status=200 if same else 409)
-
-        visit.review_status = target
-        visit.status = STATUS_COMPLETED if target == REVIEW_APPROVED else STATUS_REJECTED
-        visit.reviewed_by = reviewer
-        visit.reviewed_at = timezone.now()
-        visit.save(update_fields=["review_status", "status", "reviewed_by", "reviewed_at"])
-    return JsonResponse({"ok": True, "already_decided": False, "visit": _visit_json(visit)})
+    return JsonResponse({"status": "success", "decision": decision})

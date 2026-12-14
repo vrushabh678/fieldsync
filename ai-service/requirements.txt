@@ -2,3 +2,4 @@ fastapi
 uvicorn
 pydantic
 httpx
+groq>=0.13.0

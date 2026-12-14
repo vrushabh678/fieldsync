@@ -15,16 +15,22 @@ def process_checkin(visit, lat, lng, accuracy_m):
     outlet = visit.outlet
     distance = calculate_distance_meters(lat, lng, outlet.latitude, outlet.longitude)
     
-    # NEW: Reject if GPS accuracy is worse than 50 meters
-    if accuracy_m and accuracy_m > 50:
-        status = 'rejected'
-    else:
-        status = 'accepted' if distance <= 100 else 'rejected'
-        
-    return CheckIn.objects.create(
-        visit=visit, latitude=lat, longitude=lng,
-        accuracy_m=accuracy_m, distance_m=round(distance, 2), status=status
+    # Account for GPS accuracy (indoor drift)
+    # If phone says accuracy is 50m, allow up to 150m distance
+    accuracy = float(accuracy_m or 0)
+    effective_distance = max(0, distance - accuracy)
+    
+    status = 'accepted' if effective_distance <= 100 else 'rejected'
+    
+    checkin = CheckIn.objects.create(
+        visit=visit,
+        latitude=lat,
+        longitude=lng,
+        accuracy_m=accuracy,
+        distance_m=round(distance, 2),
+        status=status
     )
+    return checkin
 def plan_route(visits, depot_lat=19.9975, depot_lng=73.7898):
     """
     Nearest-Neighbor heuristic: Starts at depot, goes to closest outlet, 
