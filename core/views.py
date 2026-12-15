@@ -83,15 +83,13 @@ def login_view(request):
         user = authenticate(request, username=username, password=password)
         if user is not None:
             login(request, user)
-            # Auto-redirect based on role
+            messages.success(request, f"Signed in as {user.username} ({user.get_role_display()}).")
             if user.role == 'manager':
                 return redirect('manager_dashboard')
-            next_url = request.GET.get('next', 'dashboard') 
+            next_url = request.GET.get('next', 'dashboard')
             return redirect(next_url)
         else:
-            # THIS ADDS THE ERROR MESSAGE
             messages.error(request, "Invalid username or password. Please try again.")
-            
     return render(request, 'core/login.html')
 
 def logout_view(request):
@@ -206,4 +204,9 @@ def ui_check_in(request, visit_id):
 
 @login_required(login_url='login')
 def spoof_lab(request):
-    return render(request, 'core/spoof_v2.html')
+    visits = (
+        Visit.objects
+        .select_related('agent', 'outlet')
+        .order_by('-id')[:50]
+    )
+    return render(request, 'core/spoof_v2.html', {'visits': visits})

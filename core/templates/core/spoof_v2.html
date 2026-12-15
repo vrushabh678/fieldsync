@@ -4,8 +4,6 @@
 {% block content %}
 
 <script src="https://cdn.tailwindcss.com/3.4.17"></script>
-<!-- ... the rest of your code ... -->
-<script src="https://cdn.tailwindcss.com/3.4.17"></script>
 <script>
   tailwind.config = {
     darkMode: 'class',
@@ -106,21 +104,23 @@
 
     <!-- Scenario Control Bar (Row of 4 Buttons) -->
     <section aria-label="Simulation Scenarios">
-      <div class="flex items-center justify-between mb-3">
+      <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
         <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
           Select GPS Check-In Scenario
         </h2>
-        <div class="flex items-center gap-3">
-          <label for="spoof-visit-id" class="text-xs font-mono text-slate-400">
-            Target Visit ID:
-          </label>
-          <input
-            id="spoof-visit-id"
-            type="number"
-            min="1"
-            value="4"
-            class="w-20 px-2.5 py-1 rounded-lg text-xs font-mono bg-slate-900 border border-slate-700 text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
-          />
+        <div class="flex flex-wrap items-center gap-3">
+          <div class="flex items-center gap-2">
+            <label for="target-visit-id" class="text-xs font-mono text-slate-500 dark:text-slate-400">Target Visit:</label>
+            <select id="target-visit-id"
+                    class="min-w-[260px] rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-mono text-slate-200 focus:border-indigo-500 focus:outline-none">
+              <option value="">— none —</option>
+              {% for visit in visits %}
+                <option value="{{ visit.id }}">
+                  #{{ visit.id }} · {{ visit.agent.username }} @ {{ visit.outlet.name }} · {{ visit.planned_date|date:"Y-m-d" }} · {{ visit.status }}
+                </option>
+              {% endfor %}
+            </select>
+          </div>
           <span id="scenario-meta" class="text-xs font-mono text-slate-500 dark:text-slate-400">
             4 test vectors loaded
           </span>
@@ -816,7 +816,7 @@
         .join('');
     }
 
-        async function runSimulation(scenarioKey) {
+    async function runSimulation(scenarioKey) {
       const scenario = SCENARIOS[scenarioKey];
       if (!scenario) return;
 
@@ -849,59 +849,59 @@
       }, 50);
 
       // 1. Animate terminal steps
-      let cumulativeDelay = 320;
       for (let i = 0; i < scenario.steps.length; i++) {
-          const step = scenario.steps[i];
-          await new Promise(resolve => setTimeout(resolve, 460));
-          appendTraceLine(step.tag, step.color, step.text);
-          renderCursorRow('thinking...');
+        const step = scenario.steps[i];
+        await new Promise(resolve => setTimeout(resolve, 460));
+        appendTraceLine(step.tag, step.color, step.text);
+        renderCursorRow('thinking...');
       }
 
-      // 2. Call the REAL FastAPI backend on Render
+      // 2. Call the REAL FastAPI backend
       renderCursorRow('querying FastAPI AI backend (may take 50s to wake up)...');
       try {
-          const visitIdInput = document.getElementById('spoof-visit-id');
-          const targetVisitId = visitIdInput ? parseInt(visitIdInput.value, 10) || 2 : 2;
-          const aiApiUrl = (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
-              ? 'http://127.0.0.1:8001/api/analyze-checkin'
-              : 'https://fieldsync-ai-nayl.onrender.com/api/analyze-checkin';
+        const visitSelect = document.getElementById('target-visit-id');
+        const rawVisitId = visitSelect ? visitSelect.value : '';
+        const visitId = rawVisitId ? parseInt(rawVisitId, 10) : null;
 
-          const response = await fetch(aiApiUrl, {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ scenario_type: scenarioKey, visit_id: targetVisitId })
-          });
-          
-          const data = await response.json();
-          const latency = ((performance.now() - startTimeMs) / 1000).toFixed(2);
-          
-          traceTimer.textContent = `${latency}s`;
-          appendTraceLine('VERDICT', 'text-rose-400', `AI returned: ${data.verdict}`);
+        const aiApiUrl = (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
+          ? 'http://127.0.0.1:8001/api/analyze-checkin'
+          : 'https://fieldsync-ai-nayl.onrender.com/api/analyze-checkin';
 
-          // 3. Update UI with real data
-          const isFraud = data.verdict.includes('Fraud');
-          setTerminalStatus(isFraud ? 'fraud' : 'clean');
-          
-          // Override the fake scenario data with the real API data
-          scenario.aiSystem.verdict = data.verdict;
-          scenario.aiSystem.riskScore = isFraud ? 95 : 5;
-          scenario.aiSystem.confidence = data.confidence + '% conf.';
-          scenario.aiSystem.reason = data.reason;
-          scenario.aiSystem.isFraud = isFraud;
-          
-          renderFinalAiCard(scenario);
-          renderCursorRow('ready for next simulation');
+        const response = await fetch(aiApiUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ scenario_type: scenarioKey, visit_id: visitId })
+        });
+
+        const data = await response.json();
+        const latency = ((performance.now() - startTimeMs) / 1000).toFixed(2);
+
+        traceTimer.textContent = `${latency}s`;
+        appendTraceLine('VERDICT', 'text-rose-400', `AI returned: ${data.verdict}`);
+
+        // 3. Update UI with real data
+        const isFraud = data.verdict.includes('Fraud');
+        setTerminalStatus(isFraud ? 'fraud' : 'clean');
+
+        scenario.aiSystem.verdict = data.verdict;
+        scenario.aiSystem.riskScore = isFraud ? 95 : 5;
+        scenario.aiSystem.confidence = data.confidence + '% conf.';
+        scenario.aiSystem.reason = data.reason;
+        scenario.aiSystem.isFraud = isFraud;
+
+        renderFinalAiCard(scenario);
+        renderCursorRow('ready for next simulation');
 
       } catch (error) {
-          console.error(error);
-          alert("Error connecting to FastAPI backend. It may be waking up, please wait 1 minute and try again.");
-          renderCursorRow('connection failed');
-          setTerminalStatus('idle');
+        console.error(error);
+        alert("Error connecting to FastAPI backend. It may be waking up, please wait 1 minute and try again.");
+        renderCursorRow('connection failed');
+        setTerminalStatus('idle');
       } finally {
-          if (elapsedInterval) {
-            clearInterval(elapsedInterval);
-            elapsedInterval = null;
-          }
+        if (elapsedInterval) {
+          clearInterval(elapsedInterval);
+          elapsedInterval = null;
+        }
       }
     }
 
