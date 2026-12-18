@@ -1,5 +1,6 @@
 from django.contrib import messages
 from django.db import IntegrityError
+import json
 from rest_framework import viewsets
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.decorators import action
@@ -180,27 +181,57 @@ def manager_dashboard(request):
 
 @login_required(login_url='login')
 @require_POST
+@login_required(login_url='login')
+@require_POST
 def ui_check_in(request, visit_id):
     try:
         visit = Visit.objects.get(id=visit_id, agent=request.user)
     except Visit.DoesNotExist:
-        return JsonResponse({"status": "rejected", "message": "Visit not found or unauthorized."}, status=404)
-    
-    lat = request.POST.get('latitude')
-    lng = request.POST.get('longitude')
-    accuracy = request.POST.get('accuracy', 0)
+        return JsonResponse(
+            {"status": "rejected", "message": "Visit not found or unauthorized."},
+            status=404,
+        )
+
+    # Parse body — support BOTH JSON (dashboard) and form-encoded (Swagger/curl)
+    if (request.content_type or "").startswith("application/json"):
+        try:
+            data = json.loads(request.body or b"{}")
+        except ValueError:
+            return JsonResponse(
+                {"status": "rejected", "message": "Invalid JSON body."},
+                status=400,
+            )
+    else:
+        data = request.POST
+
+    lat = data.get("latitude")
+    lng = data.get("longitude")
+    accuracy = data.get("accuracy", 0)
 
     if not lat or not lng:
-        return JsonResponse({"status": "rejected", "message": "Missing coordinates."}, status=400)
+        return JsonResponse(
+            {"status": "rejected", "message": "Missing coordinates."},
+            status=400,
+        )
 
     checkin = process_checkin(visit, float(lat), float(lng), float(accuracy))
-    
-    if checkin.status == 'accepted':
-        visit.status = 'completed'
+
+    if checkin.status == "accepted":
+        visit.status = "completed"
         visit.save()
-        return JsonResponse({"status": "accepted", "message": f"Success! {checkin.distance_m}m from outlet."})
+        return JsonResponse(
+            {
+                "status": "accepted",
+                "message": f"Success! {checkin.distance_m}m from outlet.",
+            }
+        )
     else:
-        return JsonResponse({"status": "rejected", "message": f"Rejected! Too far ({checkin.distance_m}m)."})
+        return JsonResponse(
+            {
+                "status": "rejected",
+                "message": f"Rejected! Too far ({checkin.distance_m}m).",
+            }
+        )
 
 @login_required(login_url='login')
 def spoof_lab(request):
